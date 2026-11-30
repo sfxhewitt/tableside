@@ -13,7 +13,7 @@ On an iPhone: open it in Safari, tap Share, then Add to Home Screen. The menu ha
 
 ## How it's put together
 
-- `docs/` is the site, published to GitHub Pages by `.github/workflows/pages.yml`. It's plain HTML, CSS and JavaScript with no build step or backend; the World Snooker Tour's match list and live scoring service are read straight from the browser.
+- `docs/` is the site. `.github/workflows/pages.yml` copies it to the `gh-pages` branch, which GitHub Pages serves. It's plain HTML, CSS and JavaScript with no build step or backend; the World Snooker Tour's match list and live scoring service are read straight from the browser.
 - **Win chance**: each player's frame-based rating (frames won against frames expected, K = 4) blended with the frames won in the match (alpha = 48). Fitted on 3,447 WST matches from June 2025; on 1,379 later matches it picked the winner 74% of the time from mid-match scores and was well calibrated. The frame being played is weighed by the lead against the points left, which is a rule of thumb rather than fitted. `tools/ratings.py` rebuilds `docs/ratings.json` every Monday.
 - **Alerts**: `tools/alerts.py`, run by `.github/workflows/alerts.yml` every half hour. It leaves in seconds on days without snooker. Web Push needs the repo secret `TABLESIDE_VAPID_KEY` (the private half of the key in `docs/index.html`); ntfy works without it.
 
