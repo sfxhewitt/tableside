@@ -1,0 +1,43 @@
+# Publishes docs/ to GitHub Pages (https://sfxhewitt.github.io/tableside/) on every push to main.
+# Every Monday morning it first rebuilds docs/ratings.json (the players' frame-based ratings behind the
+# win chance) from the World Snooker Tour's last 18 months of results, and commits it if it changed.
+name: Publish site
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh the ratings (weekly run only)
+        if: github.event_name != 'push'
+        run: |
+          python3 tools/ratings.py
+          if ! git diff --quiet -- docs/ratings.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add docs/ratings.json
+            git commit -m "Weekly ratings refresh"
+            git push
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

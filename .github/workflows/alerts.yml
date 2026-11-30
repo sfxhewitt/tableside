@@ -1,0 +1,60 @@
+# Tableside alerts: lock-screen notifications (ntfy topic tableside-snooker-m3q8tz) while snooker is on,
+# plus alerts straight to Tableside on the phone (Web Push) once the TABLESIDE_VAPID_KEY secret is set.
+# Snooker runs most days of a tournament (sessions around 10am, 1pm, 2pm and 7pm UK), so it asks every half
+# hour; a run with a match due within 4 hours waits for it, follows the day's play to the end, and hands
+# over to a fresh run as it nears its time limit. On days without snooker a run leaves in seconds.
+# The phones that turned alerts on and what's been sent are kept in the Actions cache.
+name: Alerts
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: alerts
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  alerts:
+    # Only on a public repo, where Actions minutes are free: on a private one these half-hourly runs would use up the allowance.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - name: Phones that turned alerts on, and what's been sent
+        uses: actions/cache/restore@v4
+        with:
+          path: .tableside
+          key: tableside-data-${{ github.run_id }}
+          restore-keys: tableside-data-
+      - name: Follow the snooker and send alerts
+        id: follow
+        run: |
+          mkdir -p .tableside
+          if [ -n "$VAPID_PEM" ]; then
+            python3 -c "import cryptography" 2>/dev/null || python3 -m pip install --quiet --break-system-packages cryptography
+            printf '%s\n' "$VAPID_PEM" > "$RUNNER_TEMP/vapid.pem"
+            export TABLESIDE_VAPID_KEY="$RUNNER_TEMP/vapid.pem"
+          fi
+          python3 tools/alerts.py
+        env:
+          VAPID_PEM: ${{ secrets.TABLESIDE_VAPID_KEY }}
+          TABLESIDE_TOPIC: tableside-snooker-m3q8tz
+          TABLESIDE_MAX_HOURS: "5.6"
+          TABLESIDE_STATE: .tableside/state.json
+          TABLESIDE_SUBS: .tableside/subs.json
+      - name: Keep them for the next run
+        if: always() && hashFiles('.tableside/*.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .tableside
+          key: tableside-data-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Hand over to a fresh run (play is still to come or still on)
+        if: steps.follow.outputs.handoff == '1'
+        run: gh workflow run alerts.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
