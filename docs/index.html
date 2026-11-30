@@ -328,6 +328,9 @@ const TZ = 'Europe/London';
 /* Push alerts: the sender's public key (its private half is the repo secret TABLESIDE_VAPID_KEY), and the mailbox this site leaves its subscription in. */
 const VAPID_PUBLIC = 'BBZ2cxspjC9OHYuO-mQpbF6zoj8loKZO0eYlY97Rv2vlM_AOxBcooUsPIIHh6pTsMng3n4lAm5pI0wq2nH32HlE';
 const SUB_TOPIC = 'tableside-subs-k4w9pd';
+/* In-page alerts need the sender's key (repo secret TABLESIDE_VAPID_KEY). Until it's set, alerts come through the ntfy app. */
+const PUSH_READY = false;
+const NTFY_TOPIC = 'tableside-snooker-m3q8tz';
 const MAX_DELAY = 600; // seconds the phone can be held back to match a TV stream
 const LS = 'ts:'; // Tableside's keys, kept apart from the other sites on sfxhewitt.github.io
 const FIELDS = 'currentBreak homePlayer homePlayerFrames awayPlayerFrames status statusMeta clockTime currentFrameStartTime sequenceNumber ' +
@@ -826,9 +829,9 @@ function renderEvent(md) {
     <button type="button" class="chip" id="delayBtn" aria-pressed="${S.delay > 0}" title="Sync with your TV">${delay}</button>
     ${'wakeLock' in navigator ? `<button type="button" class="chip" id="wakeBtn" aria-pressed="${S.wakeOn}">${S.wakeOn ? 'Screen stays on' : 'Keep screen on'}</button>` : ''}
     <button type="button" class="chip" id="tvBtn" aria-pressed="${TV.open}">${TV.open ? 'Hide player' : 'Watch'}</button>
-    <button type="button" class="chip" id="alertBtn" aria-pressed="${S.alerts === 'on'}">${S.alerts === 'on' ? 'Alerts on · tap to turn off' : 'Turn on alerts'}</button>
+    <button type="button" class="chip" id="alertBtn" aria-pressed="${S.alerts === 'on'}">${S.alerts === 'on' ? 'Alerts on · tap to turn off' : PUSH_READY ? 'Turn on alerts' : 'Get alerts'}</button>
   </div>
-  ${S.alertMsg ? `<div class="note">${esc(S.alertMsg)}</div>` : ''}
+  ${S.alertMsg ? `<div class="note">${esc(S.alertMsg)}${S.alertLink ? ` <a href="https://ntfy.sh/${NTFY_TOPIC}" target="_blank" rel="noopener" style="color:inherit">Open the topic</a>` : ''}</div>` : ''}
   ${S.syncNote ? `<div class="note">${esc(S.syncNote.text)}</div>` : ''}
   ${S.sync.open ? syncPanel(md) : ''}
   <div class="watch"><span class="tv">${BBC_EVENTS.test(t.name || '') ? 'BBC · TNT' : 'On TV'}</span><span class="times">UK · ${sess || 'check the guide'}</span></div>`;
@@ -1101,6 +1104,10 @@ async function sendSub(sub) {
   lsSet('subPostedAt', now());
 }
 async function turnOnAlerts() {
+  if (!PUSH_READY) {
+    S.alertMsg = `Alerts come through the free ntfy app: install it, tap +, and subscribe to ${NTFY_TOPIC}. You'll get sessions starting, matches on, centuries, 147s, deciders and results on the lock screen.`;
+    S.alertLink = true; render(); return;
+  }
   if (!pushSupported()) {
     S.alertMsg = standalone()
       ? 'This Home Screen copy can\'t get alerts. Open Tableside in Safari, tap Share, then Add to Home Screen, and use the new icon.'
@@ -1140,7 +1147,7 @@ async function turnOffAlerts() {
   render();
 }
 async function bootAlerts() {
-  if (!pushSupported()) return;
+  if (!PUSH_READY || !pushSupported()) return;
   try {
     const reg = await navigator.serviceWorker.register('sw.js');
     if (Notification.permission !== 'granted') return;
