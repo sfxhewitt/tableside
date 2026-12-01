@@ -1,0 +1,14 @@
+{
+  "name": "Tableside",
+  "short_name": "Tableside",
+  "description": "Live snooker companion: the match on now, frame score, break, points left, live stats, win chance, up next and results.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#08080a",
+  "theme_color": "#08080a",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
