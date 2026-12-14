@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Tableside · live snooker</title>
+<meta name="description" content="Live snooker companion: the match on now, frame score, break, points left, live stats, win chance, up next and results.">
+<meta name="theme-color" content="#08080a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tableside">
+<link rel="canonical" href="https://sfxhewitt.github.io/tableside/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tableside">
+<meta property="og:title" content="Tableside: live snooker, shot by shot">
+<meta property="og:description" content="The match on now, frame score, the break, points left, win chance, live stats, results and the order of play.">
+<meta property="og:url" content="https://sfxhewitt.github.io/tableside/">
+<meta property="og:image" content="https://sfxhewitt.github.io/tableside/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@200;300;400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Tableside, under the lights.
+   VOICE: a premium broadcast companion; quiet until something happens.
+   IDEA: the match table at the Crucible: a pool of warm light from the canopy over a dark arena.
+   COLOUR: near-black arena, ivory ink, warm greys, champagne for what matters; vermilion and cobalt only to tell the players apart.
+   TYPE: Instrument Serif for titles, Inter Tight for names and ultra-light scoreboard numerals, Inter for text.
+   LAYOUT: one phone column; on wide screens the board sits beside results and the order of play. */
+:root{
+  --bg:#08080a; --surface:#111114; --surface2:#18181c; --raise:rgba(255,255,255,.045);
+  --hair:rgba(255,255,255,.075); --hair2:rgba(255,255,255,.14);
+  --fg:#f4f1ea; --muted:#a29d93; --dim:#6a665f;
+  --home:#ff5d4a; --away:#5d9bff; --home-soft:rgba(255,93,74,.16); --away-soft:rgba(93,155,255,.16);
+  --red:#d9262f; --gold:#e3c792; --gold-soft:rgba(227,199,146,.12); --live:#ff3b30; --ok:#34d27b;
+  --lamp:rgba(255,236,205,.085);
+  --serif:"Instrument Serif","Iowan Old Style",Georgia,serif;
+  --display:"Inter Tight","Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --body:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+  --r:22px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg);touch-action:pan-x pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,a,.chip{touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none}
+body{margin:0;color:var(--fg);font:15px/1.5 var(--body);letter-spacing:-.005em;padding-bottom:calc(36px + env(safe-area-inset-bottom,0px));-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 620px at 50% -260px,rgba(255,232,196,.10),rgba(255,232,196,0) 70%),var(--bg);background-attachment:fixed;min-height:100vh}
+button{font:inherit;color:inherit}
+.wrap{max-width:580px;margin:0 auto;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.num{font-variant-numeric:tabular-nums}
+
+/* Top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(8,8,10,.66);-webkit-backdrop-filter:saturate(160%) blur(20px);backdrop-filter:saturate(160%) blur(20px);border-bottom:1px solid var(--hair);padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{display:flex;align-items:center;gap:10px;padding-block:12px}
+.brand{font:400 27px/1 var(--serif);letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand i{width:20px;height:20px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 33% 28%,#fff 0 6%,rgba(255,255,255,.35) 12%,rgba(255,255,255,0) 30%),radial-gradient(circle at 60% 75%,#3a3a40 0,#0a0a0c 62%);box-shadow:0 0 0 1px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.6)}
+.fresh{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);background:var(--raise);border:1px solid var(--hair);border-radius:999px;padding:6px 11px;cursor:pointer}
+.fresh .dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.fresh.ok .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,210,123,.18)}
+.fresh.warn .dot{background:var(--gold)}
+.menubtn{display:flex;flex-direction:column;justify-content:center;gap:5px;width:40px;height:38px;margin-right:-8px;padding:0 10px;background:none;border:0;cursor:pointer}
+.menubtn i{display:block;height:1.5px;border-radius:2px;background:var(--fg);transition:transform .25s,opacity .25s}
+.menubtn[aria-expanded="true"] i:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+.menubtn[aria-expanded="true"] i:nth-child(2){opacity:0}
+.menubtn[aria-expanded="true"] i:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+.menu{margin-top:14px;background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--hair);border-radius:var(--r);padding:0 18px 18px;box-shadow:0 30px 60px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+.menu .event{padding-block:18px 0}
+.menu .watch{background:var(--raise)}
+
+/* Event header */
+.eyebrow{font-size:12.5px;color:var(--muted);font-weight:500}
+h1{font:400 40px/1.02 var(--serif);letter-spacing:-.015em;margin:6px 0 14px;text-wrap:balance}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hair2);background:var(--raise);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:500;color:var(--fg);line-height:1.1}
+.chip b{font-weight:600}
+.chip.live{border-color:rgba(255,59,48,.45);background:rgba(255,59,48,.10)}
+.chip.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 0 3px rgba(255,59,48,.2);animation:pulse 1.6s infinite}
+button.chip{cursor:pointer;transition:background .2s,border-color .2s}
+button.chip[aria-pressed="true"]{background:var(--fg);color:#0b0b0d;border-color:var(--fg)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.watch{margin-top:14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;background:var(--surface);border:1px solid var(--hair);border-radius:16px;padding:13px 15px}
+.watch .tv{font:600 14px/1 var(--display);letter-spacing:.01em}
+.watch .times{font-size:13px;color:var(--muted);text-align:right}
+.watch .times b{color:var(--fg);font-weight:600}
+
+/* Sections */
+section{margin-top:30px}
+.h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 12px}
+.h2 h2{font:600 13px/1 var(--body);letter-spacing:.005em;color:var(--fg);margin:0;display:flex;align-items:center;gap:8px}
+.h2 h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.h2 span{font-size:12.5px;color:var(--muted)}
+
+/* Tables on now */
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding:4px;background:var(--raise);border:1px solid var(--hair);border-radius:16px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;border:0;background:transparent;border-radius:12px;padding:9px 13px;text-align:left;cursor:pointer;min-width:0;transition:background .2s}
+.tab b{display:block;font:600 14.5px/1.15 var(--display);white-space:nowrap;letter-spacing:-.01em}
+.tab small{color:var(--muted);font-size:12px}
+.tab[aria-pressed="true"]{background:var(--surface2);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 16px -8px rgba(0,0,0,.8)}
+
+/* The match on now: a card under the table lamp */
+.now{position:relative;border:1px solid var(--hair);border-radius:28px;overflow:hidden;
+  background:radial-gradient(120% 70% at 50% -8%,rgba(255,238,210,.13),rgba(255,238,210,.04) 38%,rgba(255,238,210,0) 62%),linear-gradient(180deg,#141417 0%,#0d0d10 100%);
+  box-shadow:0 40px 90px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07)}
+.now::before{content:"";position:absolute;left:18%;right:18%;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,236,205,.55),transparent)}
+.now .meta{display:flex;justify-content:space-between;gap:8px;padding:16px 20px 0;font-size:12px;color:var(--muted);font-weight:500}
+/* Each player is photo, name, nickname: three rows shared across both sides (subgrid), so the photos and names line up even when one nickname takes two lines. */
+.face{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:0 4px;padding:4px 12px 0}
+.player{min-width:0;text-align:center;grid-row:span 3;display:grid;grid-template-rows:subgrid}
+.photo{position:relative;height:132px;display:flex;align-items:flex-end;justify-content:center}
+.photo img{max-height:132px;max-width:100%;object-fit:contain;display:block;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 98%);mask-image:linear-gradient(180deg,#000 62%,transparent 98%);filter:saturate(.92) contrast(1.04)}
+.photo .ini{width:88px;height:88px;margin-bottom:16px;border-radius:50%;display:grid;place-items:center;font:500 28px/1 var(--display);letter-spacing:-.02em;background:var(--surface2);border:1px solid var(--hair2);color:var(--muted)}
+.pname{position:relative;font:600 22px/1.05 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere;padding-top:10px}
+.pname::before{content:"";position:absolute;top:0;left:50%;width:28px;height:2px;margin-left:-14px;border-radius:2px;background:var(--home)}
+.player.a .pname::before{background:var(--away)}
+.pname.long{font-size:18px}
+.psub{font:italic 400 16px/1.2 var(--serif);color:var(--muted);margin-top:4px}
+.pn{position:relative;display:inline-block;max-width:100%}
+/* Hangs outside the name, on the side away from the score, so the name stays centred under the photo and never wraps. */
+.attable{position:absolute;right:100%;top:50%;width:7px;height:7px;margin:-3.5px 6px 0 0;border-radius:50%;background:var(--gold);box-shadow:0 0 0 4px rgba(227,199,146,.18),0 0 14px rgba(227,199,146,.6)}
+.player.a .attable{right:auto;left:100%;margin:-3.5px 0 0 6px}
+.score{grid-area:1/2/3/3;align-self:end;font:200 76px/.9 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.05em;padding-bottom:6px;white-space:nowrap}
+.score i{font-style:normal;color:var(--dim);margin:0 6px;font-weight:200}
+.framebar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:14px;margin:18px 16px 0;padding:14px 8px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.pts{font:300 44px/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.pts.h{text-align:right} .pts.a{text-align:left}
+.pts.dimmed{color:var(--dim)}
+.fmid{text-align:center;font:500 11.5px/1.2 var(--body);color:var(--muted)}
+.fmid b{display:block;font:500 17px/1.1 var(--display);color:var(--fg);letter-spacing:-.01em}
+.fmid .clock{display:block;margin-top:2px;font:400 12.5px/1.3 var(--body);color:var(--muted);font-variant-numeric:tabular-nums}
+.brk{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:16px 16px 6px;font-size:13.5px;color:var(--muted)}
+.brk .on{display:inline-flex;align-items:baseline;gap:8px;padding:7px 16px 7px 14px;border-radius:999px;background:var(--gold-soft);border:1px solid rgba(227,199,146,.4);color:var(--gold);font-weight:500}
+.brk .on b{font:400 24px/1 var(--display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#f6e2b8}
+.rack{display:flex;justify-content:center;align-items:center;gap:3px;padding:8px 16px 14px;flex-wrap:wrap}
+.rack .b{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85) 0 7%,rgba(255,255,255,0) 32%),radial-gradient(circle at 60% 72%,var(--c) 0,color-mix(in srgb,var(--c) 55%,#000) 100%);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.rack .gap{width:10px}
+.rack .gone{opacity:.12;filter:grayscale(1)}
+.rack small{flex-basis:100%;text-align:center;margin-top:8px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.phase{text-align:center;font-size:13.5px;color:var(--muted);padding:0 18px 14px}
+.phase b{color:var(--fg);font-weight:600}
+.banner{margin:0 16px 14px;padding:12px 14px;border-radius:14px;background:var(--gold-soft);border:1px solid rgba(227,199,146,.35);color:#f3dcad;font-weight:500;text-align:center;letter-spacing:-.005em}
+.stats{padding:8px 20px 18px;display:grid;gap:13px}
+.srow{display:grid;grid-template-columns:4.4em 1fr 4.4em;align-items:center;gap:10px}
+.srow .v{font:400 19px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.srow .v small{font:400 12px var(--body);color:var(--muted);margin-left:1px}
+.srow .v.h{text-align:left} .srow .v.a{text-align:right}
+.srow .lab{font-size:11.5px;color:var(--muted);text-align:center;margin-bottom:6px}
+.bar{display:flex;gap:3px;height:3px}
+.bar i{display:block;height:100%;border-radius:3px}
+.bar .h{background:var(--home)} .bar .a{background:var(--away)}
+.stats .src{font-size:11px;color:var(--dim);text-align:center;margin-top:2px}
+.frames{border-top:1px solid var(--hair);padding:14px 18px 16px}
+.frames .ft{font-size:12px;color:var(--muted);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.fr{position:relative;border-radius:12px;background:var(--raise);border:1px solid var(--hair);padding:7px 9px 7px 11px;font-size:12px;line-height:1.25;overflow:hidden}
+.fr::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px}
+.fr.h::before{background:var(--home)} .fr.a::before{background:var(--away)}
+.fr .n{color:var(--dim);font-size:10.5px}
+.fr .s{font:400 15.5px/1.15 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fr.cur{border-color:rgba(227,199,146,.45);background:var(--gold-soft)}
+.fr .bk{color:var(--gold);font-size:10.5px;font-weight:500}
+.feed{border-top:1px solid var(--hair);padding:14px 20px 16px;display:grid;gap:8px}
+.feed div{display:grid;grid-template-columns:4.8em 1fr;gap:10px;font-size:13.5px}
+.feed .t{color:var(--dim);font-variant-numeric:tabular-nums}
+.feed .k{color:var(--gold);font-weight:600}
+.feed .hc{color:#ff8f82;font-weight:600} .feed .ac{color:#93bcff;font-weight:600}
+.empty{position:relative;overflow:hidden;border:1px solid var(--hair);border-radius:28px;padding:30px 22px 28px;text-align:center;color:var(--muted);
+  background:radial-gradient(120% 90% at 50% -10%,rgba(255,238,210,.12),rgba(255,238,210,0) 60%),linear-gradient(180deg,#141417,#0d0d10);box-shadow:0 40px 90px -40px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.07)}
+.empty b{display:block;color:var(--fg);font:400 30px/1.05 var(--serif);letter-spacing:-.01em;margin-bottom:6px}
+.countdown{font:200 64px/1 var(--display);letter-spacing:-.05em;color:var(--fg);font-variant-numeric:tabular-nums;margin:10px 0 8px}
+
+/* Win chance */
+.judge{margin:6px 16px 16px;padding:14px 16px;border-radius:18px;background:var(--raise);border:1px solid var(--hair)}
+.jhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;margin-bottom:8px;color:var(--muted)}
+.jhead>span:first-child{font:600 13px/1 var(--body);color:var(--fg)}
+.judge b.h,.jw.h{color:#ff8f82} .judge b.a,.jw.a{color:#93bcff}
+.judge b{font-weight:600}
+.jrow{display:grid;grid-template-columns:64px 1fr 70px 40px;align-items:center;gap:10px;padding:6px 0;font-size:13.5px}
+.jrow .jn{color:var(--muted)}
+.jrow .jw{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jbar{height:3px;border-radius:3px;background:var(--away);overflow:hidden}
+.jbar i{display:block;height:100%;background:var(--home);border-right:2px solid #0d0d10}
+.jp{text-align:right;color:var(--fg);font:400 14px/1 var(--display);font-variant-numeric:tabular-nums}
+.jnote{margin-top:8px;font-size:11.5px;color:var(--dim);line-height:1.45}
+
+/* Up next */
+.next{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--hair);border-radius:var(--r);padding:6px 18px;display:grid;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.next>div{padding:12px 0;border-top:1px solid var(--hair)}
+.next>div:first-child{border-top:0}
+.next .pair{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin-top:6px}
+.next .side{display:flex;align-items:center;gap:12px;min-width:0}
+.next .side.a{flex-direction:row-reverse;text-align:right}
+.next .side img,.next .side .mini{width:48px;height:48px;border-radius:50%;object-fit:cover;object-position:top;background:var(--surface2);flex:none;box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--home)}
+.next .side.a img,.next .side.a .mini{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--away)}
+.next .mini{display:grid;place-items:center;font:500 16px/1 var(--display);color:var(--muted)}
+.next .nm{font:600 18px/1.1 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.next .rec{font:italic 400 14.5px/1.2 var(--serif);color:var(--muted)}
+.next .when{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.vs{font:italic 400 18px/1 var(--serif);color:var(--dim)}
+
+/* Results + order of play */
+.list{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--hair);border-radius:var(--r);overflow:hidden;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.row{border-top:1px solid var(--hair)}
+.row:first-child{border-top:0}
+.row>button{display:block;width:100%;text-align:left;background:none;border:0;padding:14px 18px;cursor:pointer;transition:background .2s}
+.row>button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+.rtop{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.pill{border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600;background:var(--raise);border:1px solid var(--hair2);color:var(--fg);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.live{background:rgba(255,59,48,.14);border-color:rgba(255,59,48,.45);color:#ff8a82}
+.pill.fin{background:transparent;color:var(--muted);border-color:var(--hair)}
+.fl{display:grid;grid-template-columns:8px 1fr auto auto;gap:10px;align-items:center;padding:2px 0}
+.fl .c{width:8px;height:8px;border-radius:50%;background:var(--home)}
+.fl.a .c{background:var(--away)}
+.fl .n{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .rc{font:400 17px/1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;min-width:1.2em;text-align:right}
+.fl .w{font:700 10px/1 var(--body);letter-spacing:.06em;color:#17130b;background:var(--gold);border-radius:999px;padding:4px 7px}
+.fl.lost .n,.fl.lost .rc{color:var(--dim);font-weight:400}
+.res{padding:14px 18px;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.res .txt{display:grid;gap:3px;min-width:0}
+.avs{position:relative;width:80px;height:54px;flex:none}
+.avs .av{position:absolute;top:0;left:0;width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:var(--surface2);box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--gold);z-index:2;display:grid;place-items:center;font:500 18px/1 var(--display);color:var(--fg)}
+.avs .av.l{left:34px;top:8px;width:42px;height:42px;box-shadow:0 0 0 2px var(--surface);filter:grayscale(1) brightness(.75);opacity:.75;z-index:1;font-size:14px}
+.res .w1{font-size:14.5px;color:var(--muted)}
+.res .w1 b{font:600 17px/1.2 var(--display);letter-spacing:-.02em;color:var(--fg)}
+.res .m{font-size:12.5px;color:var(--dim)}
+.sc{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg)}
+.tape{padding:2px 18px 18px}
+.tape table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+.tape td{padding:8px 0;border-top:1px solid var(--hair)}
+.tape td:first-child{text-align:left;width:36%}
+.tape td:last-child{text-align:right;width:36%}
+.tape td.l{text-align:center;color:var(--muted);font-size:11.5px}
+.tape .th td{border-top:0;font:600 16px/1.15 var(--display);letter-spacing:-.02em}
+.tape .th td:first-child{color:#ff8f82} .tape .th td:last-child{color:#93bcff}
+.tape .sub{font-size:12px;color:var(--muted);padding:14px 0 8px;text-align:center}
+.tape a{color:var(--gold);font-size:12.5px;text-decoration:none}
+.seghead{padding:12px 18px;background:rgba(255,255,255,.025);border-top:1px solid var(--hair);display:flex;justify-content:space-between;align-items:baseline;font:400 19px/1 var(--serif);color:var(--fg)}
+.list>.seghead:first-child{border-top:0}
+.seghead span{font:400 12.5px/1 var(--body);color:var(--muted)}
+
+/* TV sync */
+.sync{margin-top:14px;background:var(--raise);border:1px solid var(--hair);border-radius:18px;padding:14px 16px}
+.synchead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.synchead b{font-weight:600}
+.synchint{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.45}
+.shots{margin-top:8px}
+.shot{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--hair);border-radius:12px;padding:11px 13px;margin-top:6px;cursor:pointer}
+.shot b{font-weight:500}
+.shot small{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.nudge{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.key{font:500 15px/1 var(--body);padding:13px 0;border-radius:12px;border:1px solid var(--hair2);background:var(--surface2);color:var(--fg);cursor:pointer}
+.key:active{filter:brightness(1.4)}
+.note{margin-top:12px;font-size:13px;color:#f0d9a8;line-height:1.45}
+.err{margin-top:16px;padding:12px 15px;border-radius:14px;border:1px solid rgba(227,199,146,.35);background:var(--gold-soft);color:#f0d9a8;font-size:13.5px}
+
+/* Watch */
+#tvSec{scroll-margin-top:76px}
+.tvbox{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--hair);border-radius:var(--r);overflow:hidden}
+.player-v{background:#000}
+.player-v video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.tvpad{padding:14px 18px 18px}
+.tvpad label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+.tvpad input{width:100%;font:16px/1.3 var(--body);color:var(--fg);background:rgba(0,0,0,.35);border:1px solid var(--hair2);border-radius:12px;padding:11px 13px;outline:none}
+.tvpad input:focus{border-color:var(--gold)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--fg);border-radius:999px;padding:10px 18px;font-weight:600;font-size:14px;background:var(--fg);color:#0b0b0d;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--hair2)}
+.tvstat{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--muted)}
+.tvstat b{color:var(--fg);font-weight:600}
+.linkbtn{background:none;border:0;padding:0;color:var(--muted);font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chans{margin-top:8px}
+.chan{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--hair);padding:12px 2px;cursor:pointer;color:var(--fg);text-decoration:none}
+.chan span{font-weight:500}
+.chan small{color:var(--dim);font-size:11.5px;text-align:right}
+.chan.on span{color:var(--gold)}
+.tvnote{font-size:12.5px;color:var(--muted);margin-top:12px;line-height:1.5}
+footer{margin-top:36px;padding-top:18px;border-top:1px solid var(--hair);font-size:12px;color:var(--dim);line-height:1.65}
+.skeleton{height:300px;border-radius:28px;border:1px solid var(--hair);background:linear-gradient(100deg,#111114 30%,#19191d 50%,#111114 70%);background-size:220% 100%;animation:sh 1.6s infinite}
+@keyframes sh{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (min-width:420px){h1{font-size:46px}.pname{font-size:24px}.score{font-size:84px}}
+@media (max-width:359px){.score{font-size:60px}.pname{font-size:19px}.pts{font-size:36px}}
+/* Wider screens: the match on now on the left, results and the order of play beside it. */
+@media (min-width:980px){
+  .top .wrap,main.wrap{max-width:1200px}
+  .cols{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:36px;align-items:start}
+  .colB{position:sticky;top:84px;max-height:calc(100vh - 100px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--hair2) transparent;padding-bottom:8px}
+  .menu{max-width:640px}
+  .row>button:hover,.tab:hover,.shot:hover,.chan:hover{background:rgba(255,255,255,.03)}
+  footer{max-width:780px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><i aria-hidden="true"></i>Tableside</div>
+    <button class="fresh" id="fresh" type="button" title="Refresh now"><span class="dot"></span><span id="freshText">Loading</span></button>
+    <button class="menubtn" id="menuBtn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="menu" class="menu" hidden>
+    <div id="event" class="event"><div class="eyebrow">Snooker</div><h1>Loading…</h1></div>
+    <div class="btns"><button type="button" class="btn ghost" id="menuDone">Done</button></div>
+  </div>
+  <div id="err"></div>
+  <section id="tvSec" hidden>
+    <div class="h2"><h2>Watch</h2><span>Your IPTV, on this phone</span></div>
+    <div class="tvbox">
+      <div class="player-v" id="tvPlayer" hidden><video id="tvVid" playsinline controls preload="none"></video></div>
+      <div class="tvpad" id="tvPanel"></div>
+    </div>
+  </section>
+  <div class="cols">
+    <div class="colA">
+      <section id="nowSec"><div class="h2"><h2>On now</h2></div><div class="skeleton"></div></section>
+      <section id="nextSec" hidden></section>
+    </div>
+    <div class="colB">
+      <section id="resSec" hidden></section>
+      <section id="cardSec" hidden></section>
+    </div>
+  </div>
+  <footer id="foot">Live scoring from the World Snooker Tour, shot by shot. Times are UK time. Tap any match for head to head and stats.<br>
+  Tableside is an independent fan site. It isn't made by or connected with the World Snooker Tour; names, photos and scores are theirs.
+  On a phone: Share, then Add to Home Screen, for the full-screen app and alerts.</footer>
+</main>
+
+<script>
+'use strict';
+const WST_LIST = 'https://matches.snooker.web.gc.wstservices.co.uk/v2';
+const WST_GQL = 'https://snooker.graph.gc.wstservices.co.uk/graphql';
+const WST_WS = 'wss://snooker.graph.gc.wstservices.co.uk/graphql';
+const IMG = (file, s) => `https://images.gc.wstservices.co.uk/fit-in/${s}x${s}/${encodeURIComponent(file)}`;
+const TZ = 'Europe/London';
+/* Push alerts: the sender's public key (its private half is the repo secret TABLESIDE_VAPID_KEY), and the mailbox this site leaves its subscription in. */
+const VAPID_PUBLIC = 'BBZ2cxspjC9OHYuO-mQpbF6zoj8loKZO0eYlY97Rv2vlM_AOxBcooUsPIIHh6pTsMng3n4lAm5pI0wq2nH32HlE';
+const SUB_TOPIC = 'tableside-subs-k4w9pd';
+/* In-page alerts need the sender's key (repo secret TABLESIDE_VAPID_KEY). Until it's set, alerts come through the ntfy app. */
+const PUSH_READY = false;
+const NTFY_TOPIC = 'tableside-snooker-m3q8tz';
+const MAX_DELAY = 600; // seconds the phone can be held back to match a TV stream
+const LS = 'ts:'; // Tableside's keys, kept apart from the other sites on sfxhewitt.github.io
+const FIELDS = 'currentBreak homePlayer homePlayerFrames awayPlayerFrames status statusMeta clockTime currentFrameStartTime sequenceNumber ' +
+  'matchHistory { frames { frameNumber homePlayerPoints awayPlayerPoints homePlayerFiftyPlusBreaks awayPlayerFiftyPlusBreaks } } ' +
+  'ballsRemaining { possiblePoints red yellow green brown blue pink black }';
+
+const S = {
+  day: [],          // snapshots of the matches list for yesterday to tomorrow [{at, data}]
+  tour: null, tourAt: 0, tourId: '', // the whole tournament's matches
+  live: {},         // per match: snapshots from WST's live scoring [{at, st}]
+  sock: null, sockUp: false, sockFor: '', sockAt: 0,
+  open: new Set(), errors: {}, focus: '',
+  ratings: null,
+  delay: 0, wake: null, wakeOn: false,
+  sync: { open: false, msg: '' }, syncNote: null,
+  alerts: 'off', alertMsg: '',
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const lsGet = k => { try { return localStorage.getItem(LS + k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(LS + k, String(v)); } catch (e) {} };
+const timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: 'numeric', minute: '2-digit', hour12: true });
+const dayFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' });
+const ymdFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+const partsFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const fmtTime = ms => timeFmt.format(new Date(ms)).replace(/\s/g, ' ').replace(':00', '');
+const fmtDay = ms => dayFmt.format(new Date(ms));
+const ymd = ms => ymdFmt.format(new Date(ms));
+const isToday = ms => ymd(ms) === ymd(Date.now());
+const now = () => Date.now();
+const viewNow = () => now() - S.delay * 1000;
+const initials = p => esc(((p.first || '')[0] || '') + ((p.last || '')[0] || '')).toUpperCase();
+
+/* WST writes times as UK wall-clock time ("2026-11-29 19:00:00"). */
+function tzOff(ms) {
+  const p = {}; for (const x of partsFmt.formatToParts(new Date(ms))) p[x.type] = x.value;
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+}
+function ukMs(s) {
+  const m = String(s || '').match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)(?::(\d\d))?/);
+  if (!m) return 0;
+  const wall = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+  let t = wall - tzOff(wall);
+  const o2 = tzOff(t); if (wall - o2 !== t) t = wall - o2;
+  return t;
+}
+function untilText(ms) {
+  const s = Math.max(0, Math.round((ms - now()) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  if (h >= 24) return `${Math.floor(h / 24)}d ${h % 24}h`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+  return `${m}:${String(s % 60).padStart(2, '0')}`;
+}
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const ago = ms => { const s = Math.max(0, Math.round((now() - ms) / 1000)); return s < 90 ? `${s}s ago` : `${Math.round(s / 60)}m ago`; };
+
+async function getJSON(url, ms = 10000, opts = {}) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url, Object.assign({ signal: c.signal, cache: 'no-store', headers: { Accept: 'application/json' } }, opts));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+const listUrl = (from, to, size = 300) => `${WST_LIST}?filter=${encodeURIComponent('startDateTime:gte:' + from)}&filter=${encodeURIComponent('startDateTime:lt:' + to)}&page.size=${size}`;
+const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+
+/* ---------- TV delay: show what was true N seconds ago, so the phone doesn't spoil the TV ---------- */
+function keep(arr, item) {
+  arr.push(item);
+  const cut = now() - (Math.max(S.delay, 180) * 1000 + 120000);
+  while (arr.length > 2 && arr[1].at < cut) arr.shift();
+}
+function pick(arr) {
+  if (!arr || !arr.length) return null;
+  const cut = viewNow();
+  let best = null;
+  for (const s of arr) if (s.at <= cut) best = s;
+  return best || arr[0];
+}
+
+/* ---------- WST data ---------- */
+function player(p) {
+  if (!p || !p.playerID) return null;
+  const first = p.customFirstName || p.firstName || '', last = p.customSurname || p.surname || '';
+  return { id: p.playerID, first, last, name: [first, last].filter(Boolean).join(' '), nick: p.customNickname || p.nickname || '',
+    country: p.country || '', dob: p.customDob || p.dob || '', pro: p.customTurnedPro || p.turnedPro || '', slug: p.playerSlug || '',
+    img: (p.media && (p.media.profile || p.media.leftSide)) || '' };
+}
+const TBD = { id: '', first: '', last: 'TBC', name: 'To be decided', nick: '', country: '', dob: '', pro: '', slug: '', img: '' };
+function parseMatch(x) {
+  const a = x.attributes || {};
+  const md = (a.history && a.history.matchData) || null;
+  const t = a.tournament || {};
+  return {
+    id: String(x.id), start: ukMs(a.startDateTime), round: a.round || '', bo: +a.numberOfFrames || 0,
+    status: a.status || '', home: player(a.homePlayer) || TBD, away: player(a.awayPlayer) || TBD,
+    hs: +a.homePlayerScore || 0, as: +a.awayPlayerScore || 0, winnerId: a.winningPlayerID || '',
+    tour: { id: a.tournamentID || t.tournamentID || '', name: t.name || '', city: t.city || '', country: t.country || '', start: t.startDate || '', end: t.endDate || '', info: t.informationPage || '' },
+    md, stats: md && md.matchPlayerStatistics && md.matchPlayerStatistics.players || null,
+  };
+}
+/* One moment of a match, from the live service (a shot pushed or read) or from the matches list. */
+function liveOf(s) {
+  if (!s) return null;
+  const fr = ((s.matchHistory && s.matchHistory.frames) || []).slice().sort((x, y) => (x.frameNumber || 0) - (y.frameNumber || 0));
+  const inPlay = s.statusMeta === 'IN_PLAY';
+  const last = fr[fr.length - 1];
+  const fh = +s.homePlayerFrames || 0, fa = +s.awayPlayerFrames || 0;
+  const done = fh + fa;
+  const curOn = inPlay && last && fr.length > done;
+  const b = s.ballsRemaining || {};
+  return {
+    fh, fa, inPlay, status: s.status || '', meta: s.statusMeta || '', seq: +s.sequenceNumber || 0,
+    frame: curOn ? last.frameNumber : done + 1, ph: curOn ? +last.homePlayerPoints || 0 : -1, pa: curOn ? +last.awayPlayerPoints || 0 : -1,
+    brk: inPlay ? +s.currentBreak || 0 : 0, homeAt: inPlay && s.homePlayer != null ? !!s.homePlayer : null,
+    rem: curOn && b.possiblePoints != null ? +b.possiblePoints : -1, reds: b.red != null ? +b.red : -1, balls: b,
+    clock: s.clockTime || '', frameStart: s.currentFrameStartTime || '',
+    frames: fr.slice(0, done).map(f => ({ n: f.frameNumber, h: +f.homePlayerPoints || 0, a: +f.awayPlayerPoints || 0, hb: +f.homePlayerFiftyPlusBreaks || 0, ab: +f.awayPlayerFiftyPlusBreaks || 0 })),
+    cur: curOn ? { hb: +last.homePlayerFiftyPlusBreaks || 0, ab: +last.awayPlayerFiftyPlusBreaks || 0 } : null,
+  };
+}
+const need = bo => Math.floor(bo / 2) + 1;
+function winnerOf(m, st) {
+  const n = need(m.bo || 0);
+  const h = st ? st.fh : m.hs, a = st ? st.fa : m.as;
+  if (m.bo && h >= n) return 1;
+  if (m.bo && a >= n) return 2;
+  if (m.status === 'Completed') {
+    if (m.winnerId && m.winnerId === m.home.id) return 1;
+    if (m.winnerId && m.winnerId === m.away.id) return 2;
+    return h > a ? 1 : a > h ? 2 : 0;
+  }
+  return 0;
+}
+
+/* The match as it stands at the moment shown (TV delay included): the list's copy or the live service's, whichever is further on. */
+function stateOf(m) {
+  const fromList = m.md ? liveOf(m.md) : null;
+  const ls = pick(S.live[m.id]);
+  const fromLive = ls ? liveOf(ls.st) : null;
+  if (fromLive && (!fromList || fromLive.seq >= fromList.seq)) return Object.assign(fromLive, { at: ls.at });
+  return fromList ? Object.assign(fromList, { at: S.day.length ? pick(S.day).at : 0 }) : null;
+}
+
+function model() {
+  const dS = pick(S.day);
+  if (!dS) return null;
+  const today = dS.data.map(parseMatch);
+  const tour = S.tour ? S.tour.map(parseMatch) : [];
+  // One list of the tournament's matches, with today's (fresher) copies in place.
+  const byId = new Map();
+  for (const m of tour) byId.set(m.id, m);
+  for (const m of today) if (!S.tourId || m.tour.id === S.tourId || !tour.length) byId.set(m.id, m);
+  const all = [...byId.values()].filter(m => !S.tourId || m.tour.id === S.tourId).sort((a, b) => a.start - b.start || (a.id < b.id ? -1 : 1));
+  for (const m of all) {
+    m.st = stateOf(m);
+    const st = m.st;
+    // The live service can be a step ahead of the list: believe it for the state too.
+    if (st && st.status) m.status = /completed/i.test(st.status) ? 'Completed' : /live/i.test(st.status) && m.status !== 'Completed' ? 'Live' : m.status;
+    if (st && m.bo && (st.fh >= need(m.bo) || st.fa >= need(m.bo))) m.status = 'Completed';
+    m.win = winnerOf(m, st);
+    m.fh = st ? st.fh : m.hs; m.fa = st ? st.fa : m.as;
+  }
+  const live = all.filter(m => m.status === 'Live');
+  const done = all.filter(m => m.status === 'Completed');
+  const pre = all.filter(m => m.status !== 'Live' && m.status !== 'Completed' && m.start > now() - 6 * 3600e3);
+  const nextStart = pre.length ? Math.min(...pre.map(m => m.start)) : 0;
+  const next = pre.filter(m => m.start === nextStart);
+  // A match that has just finished while it was being followed stays on the board for 3 minutes, with the result.
+  const endAt = m => { const a = S.live[m.id]; if (!a) return 0; const n = need(m.bo || 0);
+    const s = a.find(x => /completed/i.test(x.st.status || '') || (m.bo && ((+x.st.homePlayerFrames || 0) >= n || (+x.st.awayPlayerFrames || 0) >= n))); return s ? s.at : 0; };
+  const board = live.concat(done.filter(m => { const e = endAt(m); return e && e <= viewNow() && viewNow() - e < 180000; }));
+  const t = (all[0] || today[0] || {}).tour || {};
+  // Over once the final's done, or the last day has gone with nothing left to play.
+  const finished = !!all.length && !live.length && !pre.length && (done.some(isFinal) || (t.end && ymd(now()) > t.end));
+  return { all, live, board, done, pre, next, nextStart, tour: t, at: dS.at, finished };
+}
+
+/* ---------- Win chance ----------
+   Frame-based ratings (each player's frames won against what was expected, K = 4) from 3,447 WST
+   matches since June 2025, blended with the frames each player has won in this match (alpha = 48).
+   On 1,379 later matches it hadn't seen it was well calibrated and picked the winner 74% of the time
+   from mid-match scores (60% before a ball was struck). The frame on now is weighed by the points
+   lead against what's left on the table: that part is a rule of thumb, not fitted. */
+const ALPHA = 48;
+const rating = id => (S.ratings && S.ratings.r && S.ratings.r[id]) || 1500;
+function frameP(m, fh, fa) {
+  const p0 = 1 / (1 + Math.pow(10, (rating(m.away.id) - rating(m.home.id)) / 400));
+  return (fh + ALPHA * p0) / (fh + fa + ALPHA);
+}
+const comb = (n, k) => { let r = 1; for (let i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; };
+function pMatch(p, a, b) { // a player needing a more frames beats one needing b more
+  if (a <= 0) return 1; if (b <= 0) return 0;
+  let s = 0; for (let k = 0; k < b; k++) s += comb(a - 1 + k, k) * Math.pow(p, a) * Math.pow(1 - p, k);
+  return s;
+}
+const sigm = z => 1 / (1 + Math.exp(-z));
+const logit = p => Math.log(p / (1 - p));
+function frameNowP(p, st) {
+  if (!st || !st.inPlay || st.ph < 0) return null;
+  const R = Math.max(0, st.rem);
+  let lead = st.ph - st.pa;
+  if (st.homeAt === true) lead += Math.min(6, R); else if (st.homeAt === false) lead -= Math.min(6, R);
+  if (R === 0) return st.ph > st.pa ? 0.995 : st.ph < st.pa ? 0.005 : 0.5;
+  return Math.min(0.995, Math.max(0.005, sigm(logit(p) + lead / (0.18 * R + 4))));
+}
+function chances(m) {
+  const st = m.st; if (!m.bo || m.bo < 3) return null;
+  const n = need(m.bo), fh = st ? st.fh : m.hs, fa = st ? st.fa : m.as;
+  const p = frameP(m, fh, fa);
+  const q = frameNowP(p, st);
+  const pm = q == null ? pMatch(p, n - fh, n - fa) : q * pMatch(p, n - fh - 1, n - fa) + (1 - q) * pMatch(p, n - fh, n - fa - 1);
+  return { p, q, pm, pre: pMatch(frameP(m, 0, 0), n, n) };
+}
+const pct = p => Math.min(99, Math.round(Math.max(p, 1 - p) * 100));
+
+/* ---------- Rendering ---------- */
+const BAD_IMG = new Set();
+const imgOk = src => src && !BAD_IMG.has(src);
+function face(p, size) {
+  const src = p.img ? IMG(p.img, size) : '';
+  return imgOk(src) ? `<img referrerpolicy="no-referrer" src="${esc(src)}" alt="" loading="lazy" onerror="BAD_IMG.add(this.src);this.outerHTML='<div class=&quot;ini&quot;>${initials(p)}</div>'">` : `<div class="ini">${initials(p)}</div>`;
+}
+function avatar(p, cls) {
+  const src = p.img ? IMG(p.img, 120) : '';
+  return imgOk(src) ? `<img class="${cls}" referrerpolicy="no-referrer" src="${esc(src)}" alt="" loading="lazy" onerror="BAD_IMG.add(this.src);this.outerHTML='<div class=&quot;${cls}&quot;>${initials(p)}</div>'">` : `<div class="${cls}">${initials(p)}</div>`;
+}
+/* Short name for the board: the family name. WST stores Chinese players family name first ("Ding" "Junhui"). */
+const FAMILY_FIRST = new Set(['CHN', 'HKG', 'TPE', 'MAC']);
+const surname = p => (FAMILY_FIRST.has(p.country) && p.first ? p.first : p.last) || p.name;
+const COUNTRY = { ENG: 'England', SCT: 'Scotland', WAL: 'Wales', NIR: 'Northern Ireland', IRL: 'Ireland', CHN: 'China', HKG: 'Hong Kong', AUS: 'Australia',
+  THA: 'Thailand', IRN: 'Iran', BEL: 'Belgium', LVA: 'Latvia', MLT: 'Malta', PAK: 'Pakistan', IND: 'India', CYP: 'Cyprus', SUI: 'Switzerland', SWI: 'Switzerland',
+  GER: 'Germany', POL: 'Poland', UKR: 'Ukraine', EGY: 'Egypt', CAN: 'Canada', USA: 'United States', NZL: 'New Zealand', MAS: 'Malaysia', MYS: 'Malaysia', BRA: 'Brazil', ISR: 'Israel', FRA: 'France', ESP: 'Spain', NED: 'Netherlands', AUT: 'Austria', NOR: 'Norway', FIN: 'Finland', SWE: 'Sweden', JPN: 'Japan', KOR: 'South Korea', TPE: 'Taiwan', MAC: 'Macau', IOM: 'Isle of Man', JEY: 'Jersey', GGY: 'Guernsey' };
+const countryName = c => COUNTRY[c] || c || '';
+const BALLS = [['yellow', '#f4cf3a'], ['green', '#1f9a5a'], ['brown', '#8a5530'], ['blue', '#2f7bf0'], ['pink', '#f1a0bd'], ['black', '#3a3a40']];
+
+function statRow(label, h, a, fmt) {
+  const hn = +h || 0, an = +a || 0, tot = hn + an;
+  const hp = tot ? (hn / tot) * 100 : 50;
+  return `<div class="srow"><div class="v h">${fmt(h)}</div><div><div class="lab">${esc(label)}</div><div class="bar"><i class="h" style="width:${hp.toFixed(1)}%"></i><i class="a" style="width:${(100 - hp).toFixed(1)}%"></i></div></div><div class="v a">${fmt(a)}</div></div>`;
+}
+const fN = v => (v === undefined || v === null || v === '') ? '–' : esc(v);
+const fPc = v => (v === undefined || v === null || v === '') ? '–' : `${esc(v)}<small>%</small>`;
+function statsBlock(m) {
+  const ps = m.stats; if (!ps || ps.length < 2) return '';
+  const h = ps.find(x => x.homePlayer) || ps[0], a = ps.find(x => !x.homePlayer) || ps[1];
+  const secs = v => parseFloat(v) || 0;
+  return `<div class="stats">
+    ${statRow('Points scored', h.totalPoints, a.totalPoints, fN)}
+    ${statRow('Pot success', h.potRate, a.potRate, fPc)}
+    ${statRow('Highest break', h.highestBreak, a.highestBreak, fN)}
+    ${statRow('50+ breaks', h.fiftyPlusBreaks, a.fiftyPlusBreaks, fN)}
+    ${statRow('Centuries', h.hundredPlusBreaks, a.hundredPlusBreaks, fN)}
+    ${statRow('Time at the table', h.timeOnTable, a.timeOnTable, fPc)}
+    ${`<div class="srow"><div class="v h">${fN(h.averageShotTime)}</div><div><div class="lab">Average shot time</div><div class="bar"><i class="h" style="width:${(secs(a.averageShotTime) / Math.max(0.1, secs(a.averageShotTime) + secs(h.averageShotTime)) * 100).toFixed(1)}%"></i><i class="a" style="width:${(secs(h.averageShotTime) / Math.max(0.1, secs(a.averageShotTime) + secs(h.averageShotTime)) * 100).toFixed(1)}%"></i></div></div><div class="v a">${fN(a.averageShotTime)}</div></div>`}
+    <div class="src">Match stats: World Snooker Tour</div>
+  </div>`;
+}
+function framesBlock(m, st) {
+  if (!st || (!st.frames.length && !st.inPlay)) return '';
+  const cells = st.frames.map(f => {
+    const w = f.h > f.a ? 'h' : 'a', bk = Math.max(f.hb, f.ab);
+    return `<div class="fr ${w}"><div class="n">Frame ${f.n}</div><div class="s">${f.h}–${f.a}</div>${bk >= 50 ? `<div class="bk">${bk >= 100 ? 'Century ' : ''}${bk} ${esc(surname(f.hb >= f.ab ? m.home : m.away))}</div>` : ''}</div>`;
+  });
+  if (st.inPlay && st.ph >= 0) cells.push(`<div class="fr cur"><div class="n">Frame ${st.frame} · now</div><div class="s">${st.ph}–${st.pa}</div></div>`);
+  return `<div class="frames"><div class="ft"><span>Frame by frame</span><span>red: ${esc(surname(m.home))} · blue: ${esc(surname(m.away))}</span></div><div class="fgrid">${cells.join('')}</div></div>`;
+}
+function rackBlock(st) {
+  if (!st || !st.inPlay || st.rem < 0) return '';
+  const b = st.balls || {};
+  const reds = Math.max(0, +b.red || 0);
+  let h = '';
+  for (let i = 0; i < 15; i++) h += `<span class="b${i < reds ? '' : ' gone'}" style="--c:var(--red)"></span>`;
+  h += '<span class="gap"></span>';
+  for (const [k, c] of BALLS) h += `<span class="b${(+b[k] || 0) > 0 ? '' : ' gone'}" style="--c:${c}"></span>`;
+  return `<div class="rack" aria-label="${reds} reds left">${h}<small>${st.rem} left</small></div>`;
+}
+/* Frame clock: WST's time into the frame at the last shot, carried on while the frame's in play. */
+function frameClock(st) {
+  const m = String((st && st.clock) || '').match(/^(\d+):(\d\d)$/);
+  if (!m || !st.inPlay) return -1;
+  return +m[1] * 60 + +m[2] + Math.max(0, Math.floor((viewNow() - (st.at || viewNow())) / 1000));
+}
+
+function judgeBlock(m) {
+  const c = chances(m); if (!c) return '';
+  const H = surname(m.home), A = surname(m.away), st = m.st;
+  const row = (label, p, note) => {
+    const h = p >= 0.5, pc = pct(p);
+    return `<div class="jrow"><span class="jn">${esc(label)}</span><span class="jw ${h ? 'h' : 'a'}">${pc < 55 ? 'Close' : esc(h ? H : A)}${note || ''}</span><span class="jbar"><i style="width:${(p * 100).toFixed(0)}%"></i></span><span class="jp">${pc}%</span></div>`;
+  };
+  const fav = c.pm >= 0.5 ? H : A;
+  return `<div class="judge"><div class="jhead"><span>Win chance</span><span>${pct(c.pm) < 55 ? 'Too close to call' : `<b class="${c.pm >= 0.5 ? 'h' : 'a'}">${esc(fav)}</b> ${pct(c.pm)}% to win`}</span></div>
+    ${c.q != null ? row(`Frame ${st.frame}`, c.q) : ''}
+    ${row('Match', c.pm)}
+    ${row('Before', c.pre)}
+    <div class="jnote">From each player's frame-by-frame form across 3,447 World Snooker Tour matches and the frames won so far. On 1,379 matches it hadn't seen, it picked the winner 74% of the time from mid-match scores. The frame on now is weighed by the lead against the points left.</div></div>`;
+}
+
+/* Moments: breaks and frames from what's come in, shown no sooner than the TV delay allows. */
+function feedBlock(m) {
+  const arr = S.live[m.id];
+  if (!arr || arr.length < 2) return '';
+  const cut = viewNow(), items = [];
+  let prev = null;
+  for (const s of arr) {
+    if (s.at > cut) break;
+    const st = liveOf(s.st);
+    if (prev) {
+      const who = h => `<span class="${h ? 'hc' : 'ac'}">${esc(surname(h ? m.home : m.away))}</span>`;
+      const ended = st.fh + st.fa > prev.fh + prev.fa;
+      const f = ended ? st.frames[st.frames.length - 1] : null;
+      if (prev.brk >= 30 && (ended || st.brk < prev.brk || st.homeAt !== prev.homeAt || st.frame !== prev.frame)) {
+        // A break that ended the frame may have gone on after the last shot seen: the frame's record has its final value.
+        const b = Math.max(prev.brk, f && prev.homeAt != null ? (prev.homeAt ? f.hb : f.ab) : 0);
+        items.push({ at: s.at, t: `${who(prev.homeAt)} ${b >= 100 ? '<span class="k">century</span>' : 'break of'} <b>${b}</b>` });
+      }
+      if (f) items.push({ at: s.at, t: `${who(f.h > f.a)} takes frame ${f.n}, ${f.h}–${f.a} · <b>${st.fh}–${st.fa}</b>` });
+      if (st.brk >= 100 && prev.brk < 100) items.push({ at: s.at, t: `${who(st.homeAt)} <span class="k">on a century</span>` });
+    }
+    prev = st;
+  }
+  if (!items.length) return '';
+  return `<div class="feed">${items.slice(-6).reverse().map(x => `<div><span class="t">${esc(fmtTime(x.at))}</span><span>${x.t}</span></div>`).join('')}</div>`;
+}
+
+/* A maximum still possible: every point of the frame in this one break, and nothing lost on the way. */
+const maxOn = st => !!st && st.inPlay && st.homeAt != null && st.rem >= 0 && st.brk >= 56 && st.brk + st.rem === 147 &&
+  (st.homeAt ? st.ph : st.pa) === st.brk && (st.homeAt ? st.pa : st.ph) === 0;
+const isFinal = m => /^final$/i.test(String(m.round || '').trim());
+
+function phaseText(st) {
+  if (!st) return '';
+  if (st.meta === 'INTERVAL') return '<b>Mid-session interval</b>';
+  if (st.meta === 'FRAME_HAS_ENDED' || (!st.inPlay && st.status === 'Live')) return `<b>Between frames</b> · frame ${st.fh + st.fa + 1} next`;
+  return '';
+}
+
+function renderNow(md) {
+  if (!md.board.length) {
+    if (md.finished) {
+      const last = md.all[md.all.length - 1], w = last.win === 1 ? last.home : last.win === 2 ? last.away : null;
+      return `<div class="h2"><h2>Finished</h2></div><div class="empty"><b>${w && isFinal(last) ? esc(w.name) + ' won' : 'All matches finished'}</b>${w ? `${esc(last.round)}: ${esc(w.name)} beat ${esc((last.win === 1 ? last.away : last.home).name)} ${Math.max(last.fh, last.fa)}–${Math.min(last.fh, last.fa)}` : ''}</div>`;
+    }
+    if (md.nextStart && md.nextStart > now()) {
+      return `<div class="h2"><h2>${md.done.some(m => isToday(m.start)) ? 'Between sessions' : md.nextStart - now() < 3600e3 ? 'Starts soon' : 'Next session'}</h2></div><div class="empty"><b>${md.done.some(m => isToday(m.start)) ? 'Play resumes in' : 'First ball in'}</b><div class="countdown num" data-until="${md.nextStart}">${untilText(md.nextStart)}</div>${esc(fmtDay(md.nextStart))}, ${esc(fmtTime(md.nextStart))} UK</div>`;
+    }
+    if (!md.all.length) return `<div class="h2"><h2>On now</h2></div><div class="empty"><b>No snooker on</b>Nothing on the World Snooker Tour in the next three weeks.</div>`;
+    if (!md.pre.length) return `<div class="h2"><h2>On now</h2></div><div class="empty"><b>Between sessions</b>The next matches are still to be drawn. They show here once the World Snooker Tour lists them.</div>`;
+    return `<div class="h2"><h2>On now</h2></div><div class="empty"><b>Coming up</b>The next match should start shortly.</div>`;
+  }
+  if (!md.board.some(m => m.id === S.focus)) S.focus = (md.live[0] || md.board[0]).id;
+  const m = md.board.find(x => x.id === S.focus), st = m.st || liveOf({});
+  const over = m.status === 'Completed';
+  const tabs = md.board.length > 1 ? `<div class="tabs">${md.board.map(x => `<button type="button" class="tab" data-focus="${esc(x.id)}" aria-pressed="${x.id === m.id}"><b>${esc(surname(x.home))} ${x.fh}–${x.fa} ${esc(surname(x.away))}</b><small>${x.status === 'Completed' ? 'Match over · ' : ''}${x.st && x.st.inPlay && x.st.brk ? `Break ${x.st.brk} · ` : ''}${x.st && x.st.inPlay && x.st.ph >= 0 ? `Frame ${x.st.frame}: ${x.st.ph}–${x.st.pa}` : esc(x.round)}</small></button>`).join('')}</div>` : '';
+  const side = (p, c, atTable) => `<div class="player ${c}"><div class="photo">${face(p, 240)}</div><div class="pname${surname(p).length > 9 ? ' long' : ''}"><span class="pn">${atTable ? '<span class="attable" title="At the table"></span>' : ''}${esc(surname(p))}</span></div><div class="psub">${esc(p.nick || countryName(p.country))}</div></div>`;
+  const n = need(m.bo);
+  const meta = `<div class="meta"><span>${esc(m.round)}</span><span>${m.bo ? `Best of ${m.bo} · first to ${n}` : ''}</span></div>`;
+  let frame = '', brk = '', banner = '';
+  if (st.inPlay && st.ph >= 0) {
+    const fc = frameClock(st);
+    frame = `<div class="framebar"><div class="pts h num${st.homeAt === false ? ' dimmed' : ''}">${st.ph}</div><div class="fmid">Frame<b class="num">${st.frame}</b>${fc >= 0 ? `<span class="clock" data-fclock="1">${mmss(fc)}</span>` : ''}</div><div class="pts a num${st.homeAt === true ? ' dimmed' : ''}">${st.pa}</div></div>`;
+    if (st.brk > 0 && st.homeAt != null) brk = `<div class="brk"><span class="on">${esc(surname(st.homeAt ? m.home : m.away))} on <b class="num">${st.brk}</b></span></div>`;
+    else if (st.homeAt != null) brk = `<div class="brk">${esc(surname(st.homeAt ? m.home : m.away))} at the table</div>`;
+    const lead = st.ph - st.pa;
+    if (st.rem >= 0 && Math.abs(lead) > st.rem) banner = `${esc(surname(lead > 0 ? m.away : m.home))} needs snookers · ${Math.abs(lead)} behind, ${st.rem} left`;
+    else if (maxOn(st)) banner = `147 on! ${esc(surname(st.homeAt ? m.home : m.away))} has taken every black so far`;
+  }
+  const decider = m.bo && st.fh === n - 1 && st.fa === n - 1;
+  const phase = over ? '<b>Match over</b>' : phaseText(st) || (decider ? '<b>Deciding frame</b>' : '');
+  if (over && m.win) banner = `${esc(surname(m.win === 1 ? m.home : m.away))} wins ${Math.max(m.fh, m.fa)}–${Math.min(m.fh, m.fa)}`;
+  return `<div class="h2"><h2>${md.live.length ? 'On now' : 'Just finished'}</h2><span>${md.live.length > 1 ? `${md.live.length} tables live` : esc(m.round)}</span></div>${tabs}
+  <div class="now">${meta}
+    <div class="face">${side(m.home, 'h', st.inPlay && st.homeAt === true)}<div class="score num">${st.fh}<i>–</i>${st.fa}</div>${side(m.away, 'a', st.inPlay && st.homeAt === false)}</div>
+    ${frame}${brk}${rackBlock(st)}
+    ${phase ? `<div class="phase">${phase}</div>` : ''}
+    ${banner ? `<div class="banner">${banner}</div>` : ''}
+    ${decider && st.inPlay && !over ? '<div class="banner">Deciding frame</div>' : ''}
+    ${over ? '' : judgeBlock(m)}
+    ${statsBlock(m) || '<div class="phase">Match stats appear after the first frame or two.</div>'}
+    ${framesBlock(m, st)}
+    ${feedBlock(m)}
+  </div>`;
+}
+
+function pairBlock(m) {
+  const side = (p, c) => `<div class="side ${c}">${avatar(p, 'mini')}<div style="min-width:0"><div class="nm">${esc(surname(p))}</div><div class="rec">${esc(p.nick || countryName(p.country))}</div></div></div>`;
+  return `<div class="pair">${side(m.home, 'h')}<div class="vs">VS</div>${side(m.away, 'a')}</div>`;
+}
+function renderNext(md) {
+  if (!md.next.length || (!md.live.length && md.nextStart > now() + 18 * 3600e3)) return '';
+  const when = md.nextStart <= now() ? 'Due to start' : `${isToday(md.nextStart) ? 'Today' : fmtDay(md.nextStart)}, ${fmtTime(md.nextStart)} UK`;
+  return `<div class="h2"><h2>Up next</h2><span>${esc(when)}</span></div>
+  <div class="next">${md.next.slice(0, 4).map(m => `<div><div class="when"><span>${esc(m.round)}</span><span>${m.bo ? `Best of ${m.bo}` : ''}</span></div>${pairBlock(m)}</div>`).join('')}</div>`;
+}
+
+function topBreak(m) {
+  let best = 0, who = null;
+  const frs = (m.st && m.st.frames) || [];
+  for (const f of frs) { if (f.hb > best) { best = f.hb; who = m.home; } if (f.ab > best) { best = f.ab; who = m.away; } }
+  return best >= 50 ? `Top break ${best} (${surname(who)})` : '';
+}
+function renderResults(md) {
+  if (!md.done.length) return '';
+  const lastDay = ymd(md.done[md.done.length - 1].start);
+  const day = md.done.filter(m => ymd(m.start) === lastDay).reverse();
+  const rows = day.map(m => {
+    const w = m.win === 1 ? m.home : m.win === 2 ? m.away : null, l = m.win === 1 ? m.away : m.win === 2 ? m.home : null;
+    const sc = `${Math.max(m.fh, m.fa)}–${Math.min(m.fh, m.fa)}`;
+    const head = w ? `<span class="w1"><b>${esc(surname(w))}</b> beat ${esc(surname(l))} <span class="sc">${sc}</span></span>` : `<span class="w1"><b>${esc(surname(m.home))} ${m.fh}–${m.fa} ${esc(surname(m.away))}</b></span>`;
+    const pics = w ? avatar(l, 'av l') + avatar(w, 'av') : avatar(m.away, 'av l') + avatar(m.home, 'av');
+    return `<div class="row"><div class="res"><div class="avs">${pics}</div><div class="txt">${head}<span class="m">${esc([m.round, topBreak(m)].filter(Boolean).join(' · '))}</span></div></div></div>`;
+  });
+  return `<div class="h2"><h2>${isToday(md.done[md.done.length - 1].start) ? 'Results today' : 'Latest results'}</h2><span>${esc(fmtDay(md.done[md.done.length - 1].start))}</span></div><div class="list">${rows.join('')}</div>`;
+}
+
+function age(dob, at) {
+  const m = String(dob || '').match(/(\d{4})-(\d\d)-(\d\d)/); if (!m) return '';
+  const d = new Date(at || now()); let a = d.getUTCFullYear() - +m[1];
+  if (d.getUTCMonth() + 1 < +m[2] || (d.getUTCMonth() + 1 === +m[2] && d.getUTCDate() < +m[3])) a--;
+  return a > 0 && a < 100 ? a : '';
+}
+function rankOf(id) {
+  if (!S.ratings || !S.ratings.r || !S.ratings.r[id]) return '';
+  const v = S.ratings.r[id];
+  return String(1 + Object.values(S.ratings.r).filter(x => x > v).length);
+}
+function tape(m) {
+  const h = m.home, a = m.away;
+  const row = (x, l, y) => `<tr><td>${x}</td><td class="l">${esc(l)}</td><td>${y}</td></tr>`;
+  const v = x => (x === undefined || x === null || x === '') ? '–' : esc(x);
+  let t = `<table><tr class="th"><td>${esc(h.name)}</td><td></td><td>${esc(a.name)}</td></tr>`;
+  if (h.nick || a.nick) t += row(h.nick ? `“${esc(h.nick)}”` : '–', 'Nickname', a.nick ? `“${esc(a.nick)}”` : '–');
+  t += row(v(countryName(h.country)), 'From', v(countryName(a.country)));
+  t += row(v(age(h.dob, m.start)), 'Age', v(age(a.dob, m.start)));
+  t += row(v(h.pro), 'Turned pro', v(a.pro));
+  if (S.ratings && h.id && a.id) t += row(rankOf(h.id) ? `#${rankOf(h.id)}` : '–', 'Form ranking', rankOf(a.id) ? `#${rankOf(a.id)}` : '–');
+  const c = chances(m);
+  if (c && h.id && a.id) t += row(`${Math.round(c.pre * 100)}%`, 'Chance before', `${Math.round((1 - c.pre) * 100)}%`);
+  t += '</table>';
+  if (m.stats) t += `<div class="sub">Match stats</div>` + statsBlock(m).replace('class="stats"', 'class="stats" style="padding:4px 0 0"');
+  if (m.st && m.st.frames.length) t += framesBlock(m, Object.assign({}, m.st, { inPlay: false })).replace('class="frames"', 'class="frames" style="padding:10px 0 0"');
+  const links = [h.slug && `<a href="https://www.wst.tv/players/${esc(h.slug)}" target="_blank" rel="noopener">${esc(surname(h))} on wst.tv</a>`, a.slug && `<a href="https://www.wst.tv/players/${esc(a.slug)}" target="_blank" rel="noopener">${esc(surname(a))} on wst.tv</a>`].filter(Boolean).join(' · ');
+  if (links) t += `<div class="sub" style="text-transform:none;letter-spacing:0">${links}</div>`;
+  return `<div class="tape">${t}</div>`;
+}
+function cardRow(m) {
+  let pill;
+  if (m.status === 'Live') pill = `<span class="pill live">LIVE${m.st && m.st.inPlay && m.st.ph >= 0 ? ` · F${m.st.frame} ${m.st.ph}–${m.st.pa}` : ''}</span>`;
+  else if (m.status === 'Completed') pill = '<span class="pill fin">Final</span>';
+  else pill = `<span class="pill">${esc(fmtTime(m.start))}</span>`;
+  const started = m.status === 'Live' || m.status === 'Completed';
+  const line = (p, c, n, sc) => {
+    const won = m.win === n, lost = m.status === 'Completed' && m.win && !won;
+    return `<div class="fl ${c}${lost ? ' lost' : ''}"><span class="c"></span><span class="n">${esc(p.name)}</span><span class="rc">${started ? sc : ''}</span>${won ? '<span class="w">WIN</span>' : '<span></span>'}</div>`;
+  };
+  const open = S.open.has(m.id);
+  return `<div class="row"><button type="button" data-key="${esc(m.id)}" aria-expanded="${open}">
+    <div class="rtop"><span>${esc(m.round)}${m.bo ? ' · Best of ' + m.bo : ''}</span>${pill}</div>
+    ${line(m.home, 'h', 1, m.fh)}${line(m.away, 'a', 2, m.fa)}</button>${open ? tape(m) : ''}</div>`;
+}
+function renderCard(md) {
+  if (!md.all.length) return '';
+  const days = [];
+  for (const m of md.all) { const k = ymd(m.start); let d = days.find(x => x.k === k); if (!d) { d = { k, at: m.start, ms: [] }; days.push(d); } d.ms.push(m); }
+  // Today first, then the days to come, then the days gone (newest first).
+  const t = ymd(now());
+  days.sort((a, b) => ((a.k < t) - (b.k < t)) || (a.k < t ? (a.k < b.k ? 1 : -1) : (a.k < b.k ? -1 : 1)));
+  const body = days.map(d => {
+    const sess = [...new Set(d.ms.map(m => fmtTime(m.start)))].join(' · ');
+    return `<div class="seghead">${esc(d.k === t ? 'Today' : fmtDay(d.at))}<span>${esc(sess)} UK</span></div>${d.ms.map(cardRow).join('')}`;
+  }).join('');
+  return `<div class="h2"><h2>Order of play</h2><span>Tap a match for head to head</span></div><div class="list">${body}</div>`;
+}
+
+const BBC_EVENTS = /\buk championship|\bmasters\b|world (snooker )?championship/i;
+function renderEvent(md) {
+  const t = md.tour || {};
+  const name = (t.name || 'Snooker').replace(/\s+\d{4}$/, '');
+  const yr = (String(t.name || '').match(/\d{4}$/) || [''])[0];
+  const dates = t.start && t.end ? `${fmtDay(ukMs(t.start + ' 12:00'))} – ${fmtDay(ukMs(t.end + ' 12:00'))}` : '';
+  let status;
+  if (md.live.length) status = `<span class="chip live"><b>LIVE</b>${md.live.length > 1 ? ` · ${md.live.length} tables` : ''}</span>`;
+  else if (md.finished) status = '<span class="chip">Finished</span>';
+  else if (md.nextStart > now()) status = `<span class="chip">Next session in <b class="num" data-until="${md.nextStart}">${untilText(md.nextStart)}</b></span>`;
+  else status = '<span class="chip">Between matches</span>';
+  const todays = [...new Set(md.all.filter(m => isToday(m.start)).map(m => m.start))].sort((a, b) => a - b);
+  const sess = todays.length ? `Today <b>${todays.map(fmtTime).join(' · ')}</b>` : md.nextStart ? `Next <b>${esc(fmtDay(md.nextStart))} ${esc(fmtTime(md.nextStart))}</b>` : '';
+  const delay = S.delay ? `TV delay ${S.delay}s` : 'TV delay off';
+  return `<div class="eyebrow">${esc([yr, t.city, dates].filter(Boolean).join(' · '))}</div>
+  <h1>${esc(name)}</h1>
+  <div class="chips">${status}
+    <button type="button" class="chip" id="delayBtn" aria-pressed="${S.delay > 0}" title="Sync with your TV">${delay}</button>
+    ${'wakeLock' in navigator ? `<button type="button" class="chip" id="wakeBtn" aria-pressed="${S.wakeOn}">${S.wakeOn ? 'Screen stays on' : 'Keep screen on'}</button>` : ''}
+    <button type="button" class="chip" id="tvBtn" aria-pressed="${TV.open}">${TV.open ? 'Hide player' : 'Watch'}</button>
+    <button type="button" class="chip" id="alertBtn" aria-pressed="${S.alerts === 'on'}">${S.alerts === 'on' ? 'Alerts on · tap to turn off' : PUSH_READY ? 'Turn on alerts' : 'Get alerts'}</button>
+  </div>
+  ${S.alertMsg ? `<div class="note">${esc(S.alertMsg)}${S.alertLink ? ` <a href="https://ntfy.sh/${NTFY_TOPIC}" target="_blank" rel="noopener" style="color:inherit">Open the topic</a>` : ''}</div>` : ''}
+  ${S.syncNote ? `<div class="note">${esc(S.syncNote.text)}</div>` : ''}
+  ${S.sync.open ? syncPanel(md) : ''}
+  <div class="watch"><span class="tv">${BBC_EVENTS.test(t.name || '') ? 'BBC · TNT' : 'On TV'}</span><span class="times">UK · ${sess || 'check the guide'}</span></div>`;
+}
+
+let lastHTML = {};
+function put(id, html) {
+  const el = document.getElementById(id);
+  const key = html.replace(/(data-(?:fclock|until)="[^"]*">)[^<]*/g, '$1');
+  if (lastHTML[id] === key) return;
+  lastHTML[id] = key;
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  morph(el, t.content);
+  el.hidden = !html;
+}
+/* Make `from` look like `to` by changing only what differs, so photos don't reload and nothing flashes. */
+function morph(from, to) {
+  if (from.nodeType === 1 && to.nodeType === 1) {
+    for (const a of [...from.attributes]) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
+    for (const a of [...to.attributes]) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+  }
+  const a = [...from.childNodes], b = [...to.childNodes];
+  b.forEach((y, i) => {
+    const x = a[i];
+    if (!x) from.appendChild(y);
+    else if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName || (x.nodeName === 'IMG' && x.getAttribute('src') !== y.getAttribute('src'))) from.replaceChild(y, x);
+    else if (x.nodeType !== 1) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; }
+    else morph(x, y);
+  });
+  for (let i = a.length - 1; i >= b.length; i--) from.removeChild(a[i]);
+}
+
+function render() {
+  const md = model();
+  renderFresh(md);
+  if (!md) {
+    if (S.errors.day) put('err', `<div class="err">Can't reach the World Snooker Tour right now (${esc(S.errors.day)}). Trying again…</div>`);
+    return;
+  }
+  put('err', S.errors.day && now() - md.at > 120000 ? `<div class="err">The World Snooker Tour isn't answering (${esc(S.errors.day)}), so this is from ${esc(ago(md.at))}. Trying again…</div>` : '');
+  put('event', renderEvent(md));
+  put('nowSec', renderNow(md));
+  put('nextSec', renderNext(md));
+  put('resSec', renderResults(md));
+  put('cardSec', renderCard(md));
+}
+function renderFresh(md) {
+  const el = $('#fresh'), tx = $('#freshText');
+  const lastDay = S.day.length ? S.day[S.day.length - 1].at : 0;
+  if (!lastDay) { tx.textContent = S.errors.day ? 'Offline' : 'Loading'; el.className = 'fresh' + (S.errors.day ? ' warn' : ''); return; }
+  const lastLive = Math.max(0, ...Object.values(S.live).map(a => a.length ? a[a.length - 1].at : 0));
+  const live = md && md.live.length;
+  const ok = live ? (S.sockUp || now() - lastLive < 12000) : now() - lastDay < 150000;
+  const at = Math.max(lastDay, lastLive);
+  tx.textContent = ok ? (live ? 'Live' : 'Up to date') : `Updated ${ago(at)}`;
+  el.className = 'fresh ' + (ok ? 'ok' : 'warn');
+}
+/* Second-by-second: the frame clock and countdowns only. */
+function tick() {
+  const md = model();
+  if (md && md.live.length) {
+    const m = md.live.find(x => x.id === S.focus) || md.live[0];
+    const fc = frameClock(m.st);
+    document.querySelectorAll('[data-fclock]').forEach(el => { if (fc >= 0) el.textContent = mmss(fc); });
+  }
+  document.querySelectorAll('[data-until]').forEach(el => { el.textContent = untilText(+el.dataset.until); });
+  renderFresh(md);
+  if (S.syncNote && S.syncNote.until < now()) { S.syncNote = null; render(); }
+  if (S.delay) render();
+}
+
+/* ---------- Loading ---------- */
+async function loadDay() {
+  const t = ymd(now());
+  try {
+    const j = await getJSON(listUrl(addDays(t, -1), addDays(t, 2)), 12000);
+    let data = (j && j.data) || [];
+    keep(S.day, { at: now(), data }); S.errors.day = null;
+    pickTour(data);
+  } catch (e) { S.errors.day = e.message || 'no answer'; }
+}
+/* The tournament to follow: the one live or on today, else tomorrow's, main events before qualifiers;
+   with nothing today or tomorrow, the next one in the next three weeks, else the one just finished. */
+function setTour(id) { if (id && S.tourId !== id) { S.tourId = id; S.tour = null; S.tourAt = 0; } }
+function pickTour(data) {
+  const ms = data.map(parseMatch).sort((a, b) => a.start - b.start), t = ymd(now());
+  const main = m => !/qualif/i.test(m.tour.name);
+  const tests = [m => m.status === 'Live' && main(m), m => ymd(m.start) === t && main(m), m => ymd(m.start) > t && main(m),
+    m => m.status === 'Live', m => ymd(m.start) === t, m => ymd(m.start) > t];
+  for (const f of tests) { const on = ms.find(f); if (on && on.tour.id) { setTour(on.tour.id); S.needAhead = false; return; } }
+  if (!S.aheadAt || now() - S.aheadAt > 3600e3) S.needAhead = true;
+  else if (!S.tourId && ms.length) setTour(ms[ms.length - 1].tour.id);
+}
+async function loadTour() {
+  const t = ymd(now());
+  try {
+    if (S.needAhead) {
+      S.needAhead = false; S.aheadAt = now();
+      const j = await getJSON(listUrl(t, addDays(t, 21), 300), 15000);
+      const ms = ((j && j.data) || []).map(parseMatch).sort((a, b) => a.start - b.start);
+      const next = ms.find(m => !/qualif/i.test(m.tour.name)) || ms[0];
+      const today = (pick(S.day) ? pick(S.day).data : []).map(parseMatch).sort((a, b) => a.start - b.start);
+      if (next) setTour(next.tour.id);
+      else if (today.length) setTour(today[today.length - 1].tour.id);
+      else { S.tour = []; S.tourAt = now(); return; }
+      if (next) S.tour = j.data.filter(x => (x.attributes || {}).tournamentID === S.tourId);
+    }
+    if (!S.tourId) return;
+    const one = (S.tour || []).concat(pick(S.day) ? pick(S.day).data : []).map(parseMatch).find(m => m.tour.id === S.tourId);
+    const tr = one && one.tour;
+    if (tr && tr.start && tr.end) {
+      const j = await getJSON(listUrl(addDays(tr.start, -1), addDays(tr.end, 2), 500), 20000);
+      S.tour = ((j && j.data) || []).filter(x => (x.attributes || {}).tournamentID === S.tourId);
+    }
+    S.tourAt = now(); S.errors.tour = null;
+  } catch (e) { S.errors.tour = e.message || 'no answer'; S.tourAt = now() - 240000; }
+}
+async function loadRatings() {
+  try { S.ratings = await getJSON('ratings.json', 10000, { cache: 'default' }); } catch (e) { S.ratings = null; }
+}
+
+/* WST's live scoring: read a match's whole state (when the socket's down, and now and then anyway). */
+async function readLive(id) {
+  try {
+    const j = await getJSON(WST_GQL, 8000, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: `query($m: ID!) { matchStatus(matchId: $m) { ${FIELDS} } }`, variables: { m: id } }) });
+    const st = j && j.data && j.data.matchStatus;
+    if (st) addLive(id, st);
+  } catch (e) { /* the list's copy stands in */ }
+}
+function addLive(id, st) {
+  const arr = S.live[id] = S.live[id] || [];
+  const last = arr[arr.length - 1];
+  if (last && (+st.sequenceNumber || 0) < (+last.st.sequenceNumber || 0)) return;
+  if (last && JSON.stringify(last.st) === JSON.stringify(st)) { last.seen = now(); return; }
+  keep(arr, { at: now(), st });
+}
+/* WST pushes the whole state after every shot over a websocket (graphql-transport-ws, no key needed). */
+function liveIds() { const md = model(); return md ? md.live.map(m => m.id) : []; }
+function socket() {
+  const ids = liveIds().sort();
+  const want = ids.join(',');
+  if (S.sock && S.sockFor === want) return;
+  if (S.sock) { try { S.sock.close(); } catch (e) {} S.sock = null; S.sockUp = false; }
+  S.sockFor = want;
+  if (!ids.length || document.hidden || now() - S.sockAt < 15000) { if (ids.length) S.sockFor = ''; return; }
+  S.sockAt = now();
+  let ws;
+  try { ws = new WebSocket(WST_WS, 'graphql-transport-ws'); } catch (e) { return; }
+  S.sock = ws;
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'connection_init', payload: {} }));
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.type === 'connection_ack') {
+      S.sockUp = true;
+      ids.forEach(id => ws.send(JSON.stringify({ id, type: 'subscribe', payload: { query: `subscription($matchId: String!) { statistics(matchId: $matchId) { ${FIELDS} } }`, variables: { matchId: id } } })));
+    } else if (m.type === 'ping') ws.send('{"type":"pong"}');
+    else if (m.type === 'next') {
+      const st = m.payload && m.payload.data && m.payload.data.statistics;
+      if (st && m.id) { addLive(m.id, st); render(); }
+    }
+  };
+  ws.onclose = () => { if (S.sock === ws) { S.sock = null; S.sockUp = false; S.sockFor = ''; } };
+  ws.onerror = () => { try { ws.close(); } catch (x) {} };
+}
+
+const due = { day: 0, tour: 0, live: 0 };
+const busy = {};
+async function run(key, fn) {
+  if (busy[key]) return;
+  busy[key] = true;
+  try { await fn(); } finally { busy[key] = false; render(); }
+}
+function schedule(force) {
+  if (document.hidden && !force) return;
+  const t = now(), md = model();
+  const live = !!(md && md.live.length);
+  const soon = !!(md && md.nextStart && md.nextStart - t < 20 * 60e3 && md.nextStart - t > -3600e3);
+  const iv = { day: live ? 15e3 : soon ? 30e3 : 120e3, tour: 300e3, live: S.sockUp ? 30e3 : 4e3 };
+  if (force || t >= due.day) { due.day = t + iv.day; run('day', async () => { await loadDay(); if (!S.tour || now() - S.tourAt > iv.tour) await loadTour(); }); }
+  else if (t - S.tourAt > iv.tour && !busy.day) run('tour', loadTour);
+  if (live && t >= due.live) { due.live = t + iv.live; run('live', () => Promise.all(md.live.map(m => readLive(m.id)))); }
+  socket();
+}
+
+/* ---------- Controls ---------- */
+document.addEventListener('click', async e => {
+  const row = e.target.closest('button[data-key]');
+  if (row) { const k = row.dataset.key; S.open.has(k) ? S.open.delete(k) : S.open.add(k); render(); return; }
+  const f = e.target.closest('button[data-focus]');
+  if (f) { S.focus = f.dataset.focus; lsSet('focus', S.focus); render(); return; }
+  if (e.target.closest('#fresh')) { due.day = 0; due.live = 0; S.tourAt = 0; schedule(true); return; }
+  if (e.target.closest('#delayBtn')) { S.sync = { open: !S.sync.open, msg: '' }; render(); return; }
+  const shot = e.target.closest('button[data-shot]');
+  if (shot) { const d = Math.round((now() - +shot.dataset.shot) / 1000); S.sync.open = false; setDelay(d, d ? `Synced with your TV: ${clampDelay(d)}s behind live.` : 'Your TV is level with live, so there\'s no delay.'); return; }
+  const nd = e.target.closest('button[data-nudge]');
+  if (nd) { const k = nd.dataset.nudge; if (k === 'off') setDelay(0, 'TV delay off: showing live.'); else setDelay(S.delay + (k === 'plus' ? 5 : -5)); return; }
+  if (e.target.closest('#syncClose')) { S.sync.open = false; render(); return; }
+  if (e.target.closest('#menuBtn') || e.target.closest('#menuDone')) { toggleMenu(); return; }
+  if (e.target.closest('#alertBtn')) { S.alerts === 'on' ? turnOffAlerts() : turnOnAlerts(); return; }
+  if (e.target.closest('#tvBtn')) { tvToggle(); return; }
+  const ch = e.target.closest('button[data-ch]');
+  if (ch) { tvPlay(ch.dataset.ch); return; }
+  const q = e.target.closest('button[data-q]');
+  if (q) { TV.q = q.dataset.q; const i = $('#tvQ'); if (i) i.value = TV.q; renderTvList(); return; }
+  if (e.target.closest('#tvStop')) { tvStop(); return; }
+  if (e.target.closest('#tvAll')) { tvLoadChannels(true); return; }
+  if (e.target.closest('#tvForget')) { tvForget(); return; }
+  if (e.target.closest('#wakeBtn')) {
+    if (S.wakeOn) { S.wakeOn = false; try { S.wake && await S.wake.release(); } catch (x) {} S.wake = null; }
+    else { S.wakeOn = true; await getWake(); }
+    render();
+  }
+});
+function toggleMenu(open = $('#menu').hidden) {
+  $('#menu').hidden = !open;
+  $('#menuBtn').setAttribute('aria-expanded', String(open));
+  if (open) window.scrollTo({ top: 0, behavior: 'smooth' });
+  else { S.sync.open = false; render(); }
+}
+async function getWake() {
+  if (!S.wakeOn || !('wakeLock' in navigator)) return;
+  try { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); }
+  catch (e) { S.wakeOn = false; render(); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) { if (S.wakeOn && !S.wake) getWake(); due.day = 0; due.live = 0; S.sockAt = 0; schedule(); }
+});
+
+/* ---------- Sync with the TV: tap the moment your TV is showing, and the delay is worked out ---------- */
+const clampDelay = d => Math.max(0, Math.min(MAX_DELAY, Math.round(+d || 0)));
+function setDelay(d, note) {
+  S.delay = clampDelay(d); lsSet('delay', S.delay);
+  if (note) S.syncNote = { text: note, until: now() + 8000 };
+  render();
+}
+function shotLabel(m, st) {
+  if (!st) return '';
+  if (st.inPlay && st.ph >= 0) {
+    const who = st.homeAt == null ? '' : surname(st.homeAt ? m.home : m.away);
+    return `${st.brk > 0 && who ? `${who} on ${st.brk} · ` : ''}${st.ph}–${st.pa} in frame ${st.frame}`;
+  }
+  return `${st.fh}–${st.fa}${st.meta === 'INTERVAL' ? ' · interval' : ' · between frames'}`;
+}
+function syncPanel(md) {
+  const m = md.live.find(x => x.id === S.focus) || md.live[0];
+  const arr = m ? (S.live[m.id] || []).filter(s => now() - s.at <= MAX_DELAY * 1000) : [];
+  const shots = arr.slice(-8).reverse().map(s => `<button type="button" class="shot" data-shot="${s.at}"><b>${esc(shotLabel(m, liveOf(s.st)))}</b><small>${esc(ago(s.at))}</small></button>`).join('');
+  return `<div class="sync">
+    <div class="synchead"><b>Sync with your TV</b><button type="button" class="linkbtn" id="syncClose">Close</button></div>
+    <div class="synchint">${m ? 'Tap the score your TV is showing right now. The newest is at the top; it updates after every shot.' : 'Sync works while a match is on. Meanwhile, nudge the delay by hand.'}</div>
+    ${shots ? `<div class="shots">${shots}</div>` : m ? '<div class="synchint">Waiting for the next shot…</div>' : ''}
+    <div class="nudge"><button type="button" class="key" data-nudge="minus">−5s</button><button type="button" class="key" data-nudge="off">Off</button><button type="button" class="key" data-nudge="plus">+5s</button></div>
+    <div class="synchint">Now ${S.delay ? `${S.delay}s behind live` : 'live, no delay'}.</div>
+    ${S.sync.msg ? `<div class="note">${esc(S.sync.msg)}</div>` : ''}
+  </div>`;
+}
+
+/* ---------- Alerts (Web Push to the Home Screen app) ---------- */
+const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+function b64u(s) {
+  const pad = '='.repeat((4 - s.length % 4) % 4);
+  const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function sendSub(sub) {
+  const r = await fetch('https://ntfy.sh/' + SUB_TOPIC, { method: 'POST', body: JSON.stringify({ sub: sub.toJSON() }) });
+  if (!r.ok) throw new Error('mailbox answered ' + r.status);
+  lsSet('subPostedAt', now());
+}
+async function turnOnAlerts() {
+  if (!PUSH_READY) {
+    S.alertMsg = `Alerts come through the free ntfy app: install it, tap +, and subscribe to ${NTFY_TOPIC}. You'll get sessions starting, matches on, centuries, 147s, deciders and results on the lock screen.`;
+    S.alertLink = true; render(); return;
+  }
+  if (!pushSupported()) {
+    S.alertMsg = standalone()
+      ? 'This Home Screen copy can\'t get alerts. Open Tableside in Safari, tap Share, then Add to Home Screen, and use the new icon.'
+      : 'Alerts work when Tableside is opened from its Home Screen icon. In Safari tap Share, then Add to Home Screen, and open it from there.';
+    render(); return;
+  }
+  const perm = await (Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission));
+  if (perm !== 'granted') {
+    S.alertMsg = perm === 'denied' ? 'Notifications are blocked for Tableside. Turn them on in Settings > Notifications > Tableside, then tap again.' : 'Alerts are still off.';
+    render(); return;
+  }
+  S.alertMsg = 'Turning alerts on…'; render();
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUBLIC) });
+    await sendSub(sub);
+    S.alerts = 'on'; lsSet('alerts', 'on');
+    S.alertMsg = 'Alerts on: matches starting, centuries, 147s, deciders and results. A test alert arrives with the next check.';
+  } catch (x) {
+    S.alertMsg = 'Couldn\'t turn alerts on (' + (x && x.message || x) + '). Try again in a moment.';
+  }
+  render();
+}
+async function turnOffAlerts() {
+  S.alertMsg = 'Turning alerts off…'; render();
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe();
+    S.alerts = 'off'; lsSet('alerts', 'off');
+    S.alertMsg = 'Alerts off. Tap the chip again to turn them back on.';
+  } catch (x) {
+    S.alertMsg = 'Couldn\'t turn alerts off (' + (x && x.message || x) + '). Try again, or turn off Tableside in Settings > Notifications.';
+  }
+  render();
+}
+async function bootAlerts() {
+  if (!PUSH_READY || !pushSupported()) return;
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js');
+    if (Notification.permission !== 'granted') return;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) { S.alerts = 'off'; render(); return; }
+    S.alerts = 'on'; render();
+    if (now() - (+lsGet('subPostedAt') || 0) > 6 * 3600e3) await sendSub(sub);
+  } catch (x) { /* alerts stay as they were */ }
+}
+
+/* ---------- Watch: the user's own IPTV login (Xtream Codes) ----------
+   Nothing about the login is in this page. The user types it in; it is kept only in this Home Screen
+   app's own storage on the phone (never in a Safari tab), and it is only ever sent to the provider's own server, over HTTPS. */
+const TV_KEY = 'tvLogin';
+const TV = { open: false, state: 'login', msg: '', login: null, base: '', info: null, hls: true, chans: [], all: false, q: '', playing: null, playMsg: '', slow: 0 };
+const TV_QUICK = ['BBC One', 'BBC Two', 'BBC Red', 'TNT Sport', 'Eurosport', 'ITV4'];
+
+function tvSaved() {
+  try { const j = JSON.parse(lsGet(TV_KEY) || 'null'); return j && j.server && j.user && j.pass ? j : null; } catch (e) { return null; }
+}
+function tvHost(server) {
+  let t = String(server || '').replace(/\s+/g, '').replace(/^[a-z][a-z0-9+.-]*:\/+/i, '').replace(/^[./\\]+/, '');
+  t = t.split(/[/?#\\]/)[0].replace(/\.+$/, '').replace(/\.{2,}/g, '.').replace(/\.:/, ':').toLowerCase();
+  return t;
+}
+/* Providers that moved to a new address (shared with Cageside): found by a hash of the old address, the new one sealed with it. */
+const TV_MOVES = { '98e258b6d98146054a42007b30f37a21': 'a30ezic1n/rzgC4CV7K6e4iwzbu5tr+wc7WPYqzSgUNbAlIeTZevvuPZ' };
+async function tvMoved(host) {
+  try {
+    const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+    const id = [...(await sha('cageside-move|' + host))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+    const sealed = TV_MOVES[id];
+    if (!sealed) return host;
+    const raw = Uint8Array.from(atob(sealed), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', await sha('cageside-key|' + host), 'AES-GCM', false, ['decrypt']);
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, key, raw.slice(12)));
+  } catch (e) { return host; }
+}
+function tvCandidates(host) {
+  let u; try { u = new URL('http://' + host); } catch (e) { return []; }
+  const out = [], add = x => { if (!out.includes(x)) out.push(x); };
+  add('https://' + u.host);
+  add('https://' + u.hostname);
+  if (location.protocol === 'http:') add('http://' + u.host);
+  return out;
+}
+async function tvFetch(url, ms = 15000) {
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), ms);
+  try {
+    const r = await fetch(url, { signal: ac.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+const tvApi = (action, extra = '', base = TV.base, l = TV.login) =>
+  `${base}/player_api.php?username=${encodeURIComponent(l.user)}&password=${encodeURIComponent(l.pass)}${action ? '&action=' + action : ''}${extra}`;
+const tvUrl = (id, ext) => `${TV.base}/live/${encodeURIComponent(TV.login.user)}/${encodeURIComponent(TV.login.pass)}/${id}.${ext || (TV.hls ? 'm3u8' : 'ts')}`;
+
+async function tvConnect(login) {
+  TV.tried = login; TV.state = 'busy'; TV.msg = 'Signing in to your provider…'; renderTv();
+  const typed = tvHost(login.server), host = await tvMoved(typed);
+  login = { ...login, server: host };
+  let last = null;
+  for (const base of tvCandidates(host)) {
+    try {
+      const j = await tvFetch(tvApi('', '', base, login));
+      const ui = j && j.user_info;
+      if (!ui) throw new Error('not an IPTV server');
+      TV.state = 'login';
+      if (String(ui.auth) !== '1') { TV.msg = 'Your provider didn\'t accept that username and password.'; renderTv(); return; }
+      if (ui.status && ui.status !== 'Active') { TV.msg = `Your provider says this account is ${ui.status}.`; renderTv(); return; }
+      const fmts = Array.isArray(ui.allowed_output_formats) ? ui.allowed_output_formats : [];
+      TV.hls = !fmts.length || fmts.includes('m3u8');
+      TV.base = base; TV.login = login; TV.info = ui;
+      if (standalone()) lsSet(TV_KEY, JSON.stringify(login));
+      await tvLoadChannels(false);
+      return;
+    } catch (e) { last = e; }
+  }
+  TV.state = 'login';
+  TV.msg = last && last.status
+    ? `Your provider turned that down (it answered ${last.status}). Check the username and password.`
+    : `Couldn't reach ${host || 'that server'} from a web page. Check the server address. If your provider has moved to a new address, type the new one (a web page can't follow the move).`;
+  renderTv();
+}
+async function tvLoadChannels(all) {
+  TV.state = 'busy'; TV.msg = all ? 'Loading every channel. This can take a moment…' : 'Finding the channels that show snooker…'; renderTv();
+  try {
+    const cats = await tvFetch(tvApi('get_live_categories'));
+    const catName = {};
+    (Array.isArray(cats) ? cats : []).forEach(c => { catName[c.category_id] = String(c.category_name || ''); });
+    let streams = [];
+    if (all) streams = await tvFetch(tvApi('get_live_streams'), 90000);
+    else {
+      const pick = (Array.isArray(cats) ? cats : []).filter(c => /sport|tnt|eurosport|snooker|bbc|\buk\b|united kingdom|entertainment/i.test(c.category_name || '')).slice(0, 30);
+      if (!pick.length) return tvLoadChannels(true);
+      for (let i = 0; i < pick.length; i += 5) {
+        const part = await Promise.all(pick.slice(i, i + 5).map(c => tvFetch(tvApi('get_live_streams', '&category_id=' + encodeURIComponent(c.category_id))).catch(() => [])));
+        part.forEach(a => { if (Array.isArray(a)) streams.push(...a); });
+      }
+    }
+    const seen = new Set();
+    TV.chans = (Array.isArray(streams) ? streams : []).filter(x => x && x.stream_id != null && !seen.has(String(x.stream_id)) && seen.add(String(x.stream_id)))
+      .map(x => ({ id: String(x.stream_id), name: String(x.name || '').trim(), cat: catName[x.category_id] || '' }));
+    TV.all = !!all; TV.msg = TV.chans.length ? '' : 'Your provider sent no channels for this.';
+  } catch (e) {
+    TV.msg = `Couldn't load the channel list (${e.status ? 'HTTP ' + e.status : 'no answer'}). Tap Watch again to retry.`;
+  }
+  TV.state = 'list'; renderTv();
+}
+function tvMatches() {
+  const words = TV.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const uk = c => /\b(uk|gb)\b|united kingdom/i.test(c.name + ' ' + c.cat) ? 0 : 1;
+  const sd = c => /\bsd\b|\+1/i.test(c.name) ? 1 : 0;
+  return TV.chans.filter(c => { const h = (c.name + ' ' + c.cat).toLowerCase(); return words.every(w => h.includes(w)); })
+    .sort((a, b) => uk(a) - uk(b) || sd(a) - sd(b) || a.name.localeCompare(b.name, 'en', { numeric: true })).slice(0, 60);
+}
+function renderTv() {
+  $('#tvSec').hidden = !TV.open;
+  if (!TV.open) return;
+  const p = $('#tvPanel');
+  const msg = TV.msg ? `<div class="note">${esc(TV.msg)}</div>` : '';
+  if (TV.state === 'busy') { p.innerHTML = `<div class="tvstat"><span>${esc(TV.msg)}</span></div>`; return; }
+  if (TV.state === 'login') {
+    const s = TV.tried || tvSaved() || {};
+    p.innerHTML = `<form id="tvForm" autocomplete="on">
+      <label for="tvServer">Server</label><input id="tvServer" name="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="your provider's address" value="${esc(s.server || '')}">
+      <label for="tvUser">Username</label><input id="tvUser" name="username" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(s.user || '')}">
+      <label for="tvPass">Password</label><input id="tvPass" name="password" type="password" autocomplete="current-password" value="${esc(s.pass || '')}">
+      <div class="btns"><button class="btn" type="submit">Sign in</button></div>
+    </form>${msg}
+    <div class="tvnote">The same IPTV login as LUMEN. ${standalone()
+      ? 'It stays on this iPhone, in Tableside\'s own storage, and only ever goes to your provider.'
+      : 'In a browser tab it isn\'t saved. Open Tableside from your Home Screen to have this iPhone remember it.'}</div>`;
+    return;
+  }
+  p.innerHTML = `<div id="tvStatus"></div>
+    <label for="tvQ">Channels</label><input id="tvQ" type="search" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(TV.q)}" placeholder="Search channels">
+    <div class="qchips">${TV_QUICK.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    ${msg}<div class="chans" id="tvList"></div>
+    <div class="btns">${TV.all ? '' : '<button class="btn ghost" type="button" id="tvAll">Search every channel</button>'}</div>`;
+  renderTvStatus(); renderTvList();
+}
+function renderTvStatus() {
+  const el = $('#tvStatus'); if (!el) return;
+  if (TV.playing) {
+    const vlc = 'vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(tvUrl(TV.playing.id));
+    el.innerHTML = `<div class="tvstat"><span>Playing <b>${esc(TV.playing.name)}</b></span></div>
+      ${TV.playMsg ? `<div class="note">${esc(TV.playMsg)}</div>` : ''}
+      <div class="btns"><button class="btn" type="button" id="tvStop">Stop</button><a class="btn ghost" href="${esc(vlc)}">Open in VLC</a></div>`;
+    return;
+  }
+  const ui = TV.info || {};
+  const cons = ui.max_connections ? ` · ${esc(ui.active_cons ?? '?')} of ${esc(ui.max_connections)} streams in use` : '';
+  el.innerHTML = `<div class="tvstat"><span>Signed in${cons}</span><button class="linkbtn" type="button" id="tvForget">Forget login</button></div>
+    ${TV.hls ? '' : '<div class="note">Your account doesn\'t offer the stream type the iPhone plays in a page, so channels open in VLC instead.</div>'}`;
+}
+function renderTvList() {
+  const el = $('#tvList'); if (!el) return;
+  const list = tvMatches();
+  el.innerHTML = list.length
+    ? list.map(c => TV.hls
+        ? `<button type="button" class="chan${TV.playing && TV.playing.id === c.id ? ' on' : ''}" data-ch="${esc(c.id)}"><span>${esc(c.name)}</span><small>${esc(c.cat)}</small></button>`
+        : `<a class="chan" href="${esc('vlc-x-callback://x-callback-url/stream?url=' + encodeURIComponent(tvUrl(c.id, 'ts')))}"><span>${esc(c.name)}</span><small>${esc(c.cat)}</small></a>`).join('')
+    : `<div class="tvnote">${TV.chans.length ? 'No channel matches that.' + (TV.all ? '' : ' Try Search every channel.') : ''}</div>`;
+}
+function tvToggle() {
+  TV.open = !TV.open;
+  if (!TV.q) { const md = model(); TV.q = md && BBC_EVENTS.test((md.tour && md.tour.name) || '') ? 'BBC' : 'TNT Sport'; }
+  if (!TV.open) tvStop();
+  else if (!TV.login || TV.state !== 'list') { const s = tvSaved(); if (s) tvConnect(s); else { TV.state = 'login'; TV.msg = ''; } }
+  if (TV.open) toggleMenu(false);
+  render(); renderTv();
+  if (TV.open) $('#tvSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function tvPlay(id) {
+  const c = TV.chans.find(x => x.id === id), v = $('#tvVid');
+  if (!c || !v) return;
+  TV.playing = c; TV.playMsg = `Starting ${c.name}…`;
+  $('#tvPlayer').hidden = false;
+  v.src = tvUrl(id);
+  const pr = v.play(); if (pr) pr.catch(() => {});
+  clearTimeout(TV.slow);
+  TV.slow = setTimeout(() => {
+    if (TV.playing === c && (v.paused || v.readyState < 3)) { TV.playMsg = 'Still not playing. Try another channel, or Open in VLC.'; renderTvStatus(); }
+  }, 20000);
+  renderTvStatus(); renderTvList();
+  $('#tvSec').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function tvStop() {
+  const v = $('#tvVid');
+  clearTimeout(TV.slow);
+  if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
+  TV.playing = null; TV.playMsg = '';
+  $('#tvPlayer').hidden = true;
+  renderTvStatus(); renderTvList();
+}
+function tvForget() {
+  tvStop();
+  try { localStorage.removeItem(LS + TV_KEY); } catch (e) {}
+  Object.assign(TV, { state: 'login', msg: 'Login forgotten on this phone.', login: null, tried: null, base: '', info: null, chans: [], all: false });
+  renderTv();
+}
+(function () {
+  const v = $('#tvVid');
+  v.addEventListener('playing', () => { if (TV.playing) { TV.playMsg = ''; renderTvStatus(); } });
+  v.addEventListener('error', () => {
+    if (!TV.playing || !v.getAttribute('src')) return;
+    TV.playMsg = `That channel wouldn't play here (error ${v.error ? v.error.code : '?'}). Try another, or Open in VLC.`;
+    renderTvStatus();
+  });
+})();
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'tvForm') return;
+  e.preventDefault();
+  const login = { server: $('#tvServer').value.trim(), user: $('#tvUser').value.trim(), pass: $('#tvPass').value };
+  if (!login.server || !login.user || !login.pass) { TV.msg = 'Fill in the server, username and password.'; renderTv(); return; }
+  if (document.activeElement) document.activeElement.blur();
+  tvConnect(login);
+});
+document.addEventListener('input', e => { if (e.target.id === 'tvQ') { TV.q = e.target.value; renderTvList(); } });
+
+S.delay = clampDelay(+lsGet('delay'));
+S.focus = lsGet('focus') || '';
+bootAlerts();
+loadRatings().then(render);
+schedule(true);
+setInterval(schedule, 1000);
+setInterval(tick, 1000);
+
+['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+</script>
+</body>
+</html>
